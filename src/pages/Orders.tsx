@@ -22,13 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import SearchableProductSelect from '@/components/SearchableProductSelect'
 import { orderService } from '@/services/orderService'
 import { productService } from '@/services/productService'
 import type { OrderResponse, ProductResponse } from '@/types'
@@ -261,27 +255,12 @@ export default function Orders() {
               </div>
               {lineItems.map((item, index) => (
                 <div key={index} className="flex items-start gap-2">
-                  <div className="flex-1 space-y-1.5">
-                    <Select
+                  <div className="flex-1 space-y-1">
+                    <SearchableProductSelect
+                      products={products}
                       value={item.productItemCode}
-                      onValueChange={(val) => updateLineItem(index, 'productItemCode', val ?? '')}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select product" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {products.length === 0 && (
-                          <SelectItem value="" disabled>
-                            No products available
-                          </SelectItem>
-                        )}
-                        {products.map((p) => (
-                          <SelectItem key={p.id} value={p.itemCode}>
-                            {p.name} ({p.itemCode}) — {formatPrice(p.price)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                      onSelect={(code) => updateLineItem(index, 'productItemCode', code)}
+                    />
                     {item.productItemCode && selectedProduct(item.productItemCode) && (
                       <p className="px-1 text-xs text-muted-foreground">
                         {formatPrice(selectedProduct(item.productItemCode)!.price)} each &bull;{' '}
