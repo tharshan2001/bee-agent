@@ -125,14 +125,20 @@ export default function Profile() {
                   </div>
                 </>
               )}
-              {(agent?.address ?? user.address) && (
+              {(agent?.addressLine1 ?? user.addressLine1) && (
                 <>
                   <Separator />
                   <div className="flex items-center gap-3">
                     <Building className="size-4 text-muted-foreground shrink-0" />
                     <div className="flex-1">
                       <p className="text-xs text-muted-foreground">Address</p>
-                      <p className="text-sm font-medium">{agent?.address ?? user.address}</p>
+                      <p className="text-sm font-medium">
+                        {[agent?.addressLine1 ?? user.addressLine1,
+                          agent?.addressLine2 ?? user.addressLine2,
+                          agent?.city ?? user.city,
+                          agent?.postalCode ?? user.postalCode,
+                          agent?.country ?? user.country].filter(Boolean).join(', ')}
+                      </p>
                     </div>
                   </div>
                 </>

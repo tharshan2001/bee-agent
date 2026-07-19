@@ -20,13 +20,17 @@ export interface AuthResponse {
   // agent-specific fields (present when the user is an agent)
   agentId?: string
   agentCode?: string
+  addressLine1?: string
+  addressLine2?: string | null
+  city?: string
+  postalCode?: string | null
   district?: string
+  country?: string | null
   commissionRate?: number
   commissionType?: 'DEFAULT' | 'PERFORMANCE'
   userStatus?: string
   isActive?: boolean
   phoneNumber?: string | null
-  address?: string | null
 }
 
 export const authService = {

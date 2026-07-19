@@ -83,12 +83,31 @@ export interface ProductResponse {
   updatedAt: string
 }
 
-export interface AddressResponse {
-  id: string
+export interface AddressRequest {
   street: string
+  addressLine2?: string
   city: string
   district: string
   postalCode: string
+  country?: string
+}
+
+export interface CustomerRequest {
+  firstName: string
+  lastName: string
+  phoneNumber: string
+  email?: string
+  address: AddressRequest
+}
+
+export interface AddressResponse {
+  id: string
+  street: string
+  addressLine2: string | null
+  city: string
+  district: string
+  postalCode: string
+  country: string | null
 }
 
 export interface CustomerResponse {
@@ -111,9 +130,13 @@ export interface Agent {
   lastName: string
   fullName: string
   agentCode: string
+  addressLine1: string
+  addressLine2: string | null
+  city: string
+  postalCode: string | null
   district: string
+  country: string | null
   phoneNumber: string | null
-  address: string | null
   commissionRate: number
   commissionType: 'DEFAULT' | 'PERFORMANCE'
   totalSales: number
