@@ -112,6 +112,7 @@ export interface AddressResponse {
 
 export interface CustomerResponse {
   id: string
+  customerCode: string
   firstName: string
   lastName: string
   phoneNumber: string
