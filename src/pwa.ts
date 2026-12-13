@@ -4,7 +4,8 @@ import { isIOS, isStandalone } from './lib/util';
 
 interface InstallEvent extends Event { prompt: () => Promise<void> }
 
-let offer: InstallEvent | null = null;
+// The browser may have made its offer before this loaded; the page kept it.
+let offer: InstallEvent | null = (window as { installOffer?: InstallEvent }).installOffer ?? null;
 const listeners = new Set<() => void>();
 const changed = () => listeners.forEach((l) => l());
 
@@ -29,6 +30,8 @@ export function useInstall() {
   );
 }
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  window.addEventListener('load', () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); });
+if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+  const register = () => { navigator.serviceWorker.register('/sw.js').catch(() => {}); };
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register);
 }

@@ -67,9 +67,7 @@ export function Orders() {
   );
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export const STEPS = ['Order placed', 'Being packed', 'On the way', 'Delivered'];
-// eslint-disable-next-line react-refresh/only-export-components
 export const REACHED: Record<string, number> = { 'Order placed': 1, 'Being packed': 2, 'On the way': 3, Delivered: 4 };
 
 export function OrderScreen({ id }: Routes['order']) {

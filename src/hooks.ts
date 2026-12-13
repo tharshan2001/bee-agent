@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchCategories, fetchProductPage, type Product } from './lib/data';
+import { seed } from './lib/seed';
 import { messageOf, store } from './lib/util';
 import { useFocused } from './nav/context';
 
@@ -76,9 +77,11 @@ interface Ahead { from: number; mine: number; done: boolean; result: Promise<Fet
 
 /** The catalogue for one chip and search, loaded a page at a time as it is scrolled. */
 export function useProducts({ category, offers, search }: Filter, version: number) {
-  const [products, setProducts] = useState<Product[]>([]);
+  const plain = !category && !offers && !search;
+  // The whole catalogue starts from what the page arrived with, and is brought up to date behind it.
+  const [products, setProducts] = useState<Product[]>(() => (plain ? seed.products : []));
   const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !plain || seed.products.length === 0);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -87,7 +90,6 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
   const next = useRef(0);
   const busy = useRef(false);
   const ahead = useRef<Ahead | null>(null);
-  const plain = !category && !offers && !search;
 
   const fetchFrom = useCallback(async (from: number): Promise<Fetched> => {
     let page = from;
@@ -130,7 +132,10 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
         const seen = new Set(prev.map((p) => p.id));
         return [...prev, ...result.products.filter((p) => !seen.has(p.id))];
       });
-      if (from === 0 && plain) store.set('agent-products', result.products);
+      if (from === 0 && plain) {
+        seed.products = result.products;
+        store.set('agent-products', result.products);
+      }
     } catch (err) {
       const cached = from === 0 && plain ? store.get<Product[]>('agent-products') : null;
       if (mine !== list.current) return;
@@ -149,16 +154,16 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
     ahead.current = null;
     // A new choice empties the list before the next one is asked for.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setProducts([]);
+    setProducts(plain ? seed.products : []);
     setHasMore(false);
     setStale(false);
     setError(null);
-    setLoading(true);
+    setLoading(!plain || seed.products.length === 0);
     setMore(false);
     // Waits for a pause in typing before asking.
     const timer = setTimeout(() => load(0, mine), search ? 300 : 0);
     return () => clearTimeout(timer);
-  }, [load, search, version]);
+  }, [load, search, version, plain]);
 
   const loadMore = useCallback(() => {
     if (busy.current || !hasMore) return;
@@ -172,8 +177,8 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
 
 /** The names for the chips: categories with something to sell, and whether anything is on offer. */
 export function useCategories(version: number) {
-  const [categories, setCategories] = useState<string[]>(() => store.get<string[]>('agent-categories') ?? []);
-  const [hasOffers, setHasOffers] = useState(false);
+  const [categories, setCategories] = useState<string[]>(() => (seed.categories.length ? seed.categories : store.get<string[]>('agent-categories') ?? []));
+  const [hasOffers, setHasOffers] = useState(() => seed.hasOffers);
 
   useEffect(() => {
     fetchCategories().then((all) => {

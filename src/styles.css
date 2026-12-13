@@ -239,3 +239,9 @@ h2.big { margin-bottom: 4px; }
 /* The code from the SMS */
 .box.code { margin-top: 20px; }
 .box.code input { text-align: center; font-family: var(--title); font-weight: 700; font-size: 26px; letter-spacing: 12px; }
+
+/* Before the app has loaded */
+.shell .over { position: static; }
+.agents-only { display: none; }
+.agent .shell { display: none; }
+.agent .agents-only { display: grid; }

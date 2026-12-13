@@ -2,9 +2,40 @@
 // its own eyes, brows and mouth, antennae and body.
 import type { CSSProperties } from 'react';
 import sphere from '../assets/bee/sphere.webp';
+import calmBody from '../assets/bee/calm-body.webp';
+import calmAnt from '../assets/bee/calm-ant.webp';
+import calmEyes from '../assets/bee/calm-eyes.webp';
+import calmFace from '../assets/bee/calm-face.webp';
+import happyBody from '../assets/bee/happy-body.webp';
+import happyAnt from '../assets/bee/happy-ant.webp';
+import happyEyes from '../assets/bee/happy-eyes.webp';
+import happyFace from '../assets/bee/happy-face.webp';
+import excitedBody from '../assets/bee/excited-body.webp';
+import excitedAnt from '../assets/bee/excited-ant.webp';
+import excitedEyes from '../assets/bee/excited-eyes.webp';
+import excitedFace from '../assets/bee/excited-face.webp';
+import thinkingBody from '../assets/bee/thinking-body.webp';
+import thinkingAnt from '../assets/bee/thinking-ant.webp';
+import thinkingEyes from '../assets/bee/thinking-eyes.webp';
+import thinkingFace from '../assets/bee/thinking-face.webp';
+import sleepyBody from '../assets/bee/sleepy-body.webp';
+import sleepyAnt from '../assets/bee/sleepy-ant.webp';
+import sleepyEyes from '../assets/bee/sleepy-eyes.webp';
+import sleepyFace from '../assets/bee/sleepy-face.webp';
+import surprisedBody from '../assets/bee/surprised-body.webp';
+import surprisedAnt from '../assets/bee/surprised-ant.webp';
+import surprisedEyes from '../assets/bee/surprised-eyes.webp';
+import surprisedFace from '../assets/bee/surprised-face.webp';
 
-const files = import.meta.glob('../assets/bee/*-*.webp', { eager: true, import: 'default' }) as Record<string, string>;
-const layer = (mood: string, part: 'body' | 'ant' | 'eyes' | 'face') => files[`../assets/bee/${mood}-${part}.webp`];
+const files: Record<string, Record<'body' | 'ant' | 'eyes' | 'face', string>> = {
+  calm: { body: calmBody.src, ant: calmAnt.src, eyes: calmEyes.src, face: calmFace.src },
+  happy: { body: happyBody.src, ant: happyAnt.src, eyes: happyEyes.src, face: happyFace.src },
+  excited: { body: excitedBody.src, ant: excitedAnt.src, eyes: excitedEyes.src, face: excitedFace.src },
+  thinking: { body: thinkingBody.src, ant: thinkingAnt.src, eyes: thinkingEyes.src, face: thinkingFace.src },
+  sleepy: { body: sleepyBody.src, ant: sleepyAnt.src, eyes: sleepyEyes.src, face: sleepyFace.src },
+  surprised: { body: surprisedBody.src, ant: surprisedAnt.src, eyes: surprisedEyes.src, face: surprisedFace.src },
+};
+const layer = (mood: string, part: 'body' | 'ant' | 'eyes' | 'face') => files[mood][part];
 
 /** `parcel` is the delighted face holding a box; `cash` holds notes, and keeps still. */
 export type Mood = 'calm' | 'happy' | 'excited' | 'thinking' | 'sleepy' | 'surprised' | 'parcel' | 'cash';
@@ -33,7 +64,7 @@ export default function Mascot({ mood, height, eyesClosed }: { mood: Mood; heigh
       style={{ '--h': `${height}px` } as CSSProperties}>
       <img src={layer(body, 'body')} alt="" />
       <img src={layer(body, 'ant')} alt="" />
-      <img src={sphere} alt="" />
+      <img src={sphere.src} alt="" />
       {/* Where the eyes and mouth may show: the front of the head. */}
       <div className="front">
         <div>

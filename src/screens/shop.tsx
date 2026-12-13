@@ -30,7 +30,7 @@ const Price = ({ product }: { product: Product }) => (
 );
 
 /** Redrawn only when its own product or quantity changes, so a tap does not redraw the list. */
-const Card = memo(function Card({ product, qty }: { product: Product; qty: number }) {
+const Card = memo(function Card({ product, qty, first }: { product: Product; qty: number; first?: boolean }) {
   const setQty = useAgent((s) => s.setQty);
   const stock = stockOf(product);
   const off = percentOff(product);
@@ -43,7 +43,7 @@ const Card = memo(function Card({ product, qty }: { product: Product; qty: numbe
             const box = e.currentTarget.getBoundingClientRect();
             push('product', { product, from: { x: box.x, y: box.y, w: box.width } });
           }}>
-          <ProductImage product={product} />
+          <ProductImage product={product} eager={first} />
         </button>
         {off > 0 && <span className="off">−{off}%</span>}
         {stock !== 0 && (qty > 0 ? (
@@ -111,7 +111,7 @@ export function Shop() {
       <Scroller onRefresh={refresh} spinnerTop={headerHeight} style={{ paddingTop: headerHeight }}
         onScroll={(el) => { onScroll(el); if (near(el)) loadMore(); }}>
         <div ref={list} className="grid">
-          {products.map((p) => <Card key={p.id} product={p} qty={cart[p.id] ?? 0} />)}
+          {products.map((p, i) => <Card key={p.id} product={p} qty={cart[p.id] ?? 0} first={i < 4} />)}
         </div>
         {products.length === 0 && (loading ? <div className="wait"><Spinner /></div>
           : error ? <Link title={`${error}. Try again`} icon={IoRefresh} onClick={refresh} />

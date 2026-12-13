@@ -1,11 +1,7 @@
-import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
-import '@fontsource/space-grotesk/latin-700.css';
-import '@fontsource/ibm-plex-sans/latin-400.css';
-import '@fontsource/ibm-plex-sans/latin-500.css';
-import './styles.css';
+/** Loaded only in the browser: everything here may use the window, storage and history. */
 import './pwa';
-import App from './App';
+import Root from './Root';
+import { useAuth } from './stores/auth';
 
 // The keyboard covers the page on iPhones without resizing it, so follow what can actually be seen.
 const viewport = window.visualViewport;
@@ -20,4 +16,7 @@ fit();
 // Without this, iPhones show no pressed state on touch.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+// Answers at once for a visitor, so the shop is not replaced by the splash while nothing is being waited for.
+useAuth.getState().start();
+
+export default Root;

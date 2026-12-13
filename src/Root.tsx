@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
 import {
   IoAlertCircleOutline, IoCard, IoCardOutline, IoCheckmarkCircleOutline, IoInformationCircleOutline, IoPerson,
   IoPersonOutline, IoReceipt, IoReceiptOutline, IoStorefront, IoStorefrontOutline,
@@ -14,13 +14,40 @@ import Layer from './nav/layer';
 import { FocusContext, slides } from './nav/context';
 import Logo from './ui/Logo';
 import { CartScreen, ProductScreen, Shop } from './screens/shop';
-import { Customers, NewCustomer, Placed, Review } from './screens/checkout';
-import { OrderScreen, Orders } from './screens/orders';
-import { Alerts, Earnings, Payouts, Profile } from './screens/account';
-import { Login, Password } from './screens/auth';
-import {
-  ChangeAddress, CustomerProfile, CustomerSignIn, DeliveryDetails, EnterCode, GuestPlaced, MyOrder, MyOrders,
-} from './screens/store';
+
+// The shop is all a visitor needs at first. The other screens come when the phone is idle, or when asked for.
+const loads = {
+  checkout: () => import('./screens/checkout'),
+  orders: () => import('./screens/orders'),
+  account: () => import('./screens/account'),
+  auth: () => import('./screens/auth'),
+  store: () => import('./screens/store'),
+};
+function later<M, N extends keyof M>(load: () => Promise<M>, name: N) {
+  return lazy(async () => ({ default: (await load())[name] as ComponentType<object> })) as unknown as M[N];
+}
+const Customers = later(loads.checkout, 'Customers');
+const NewCustomer = later(loads.checkout, 'NewCustomer');
+const Placed = later(loads.checkout, 'Placed');
+const Review = later(loads.checkout, 'Review');
+const OrderScreen = later(loads.orders, 'OrderScreen');
+const Orders = later(loads.orders, 'Orders');
+const Alerts = later(loads.account, 'Alerts');
+const Earnings = later(loads.account, 'Earnings');
+const Payouts = later(loads.account, 'Payouts');
+const Profile = later(loads.account, 'Profile');
+const Login = later(loads.auth, 'Login');
+const Password = later(loads.auth, 'Password');
+const ChangeAddress = later(loads.store, 'ChangeAddress');
+const CustomerProfile = later(loads.store, 'CustomerProfile');
+const CustomerSignIn = later(loads.store, 'CustomerSignIn');
+const DeliveryDetails = later(loads.store, 'DeliveryDetails');
+const EnterCode = later(loads.store, 'EnterCode');
+const GuestPlaced = later(loads.store, 'GuestPlaced');
+const MyOrder = later(loads.store, 'MyOrder');
+const MyOrders = later(loads.store, 'MyOrders');
+
+const blank = <div className="screen" />;
 
 interface TabItem { key: Tab; label: string; on: IconType; off: IconType; screen: () => ReactNode }
 
@@ -103,7 +130,7 @@ function Tabs({ items, tab, focused, under, covered }: {
       <div className="panes">
         {items.filter((t) => t.key === tab || visited.includes(t.key)).map(({ key, screen: Pane }) => (
           <div key={key} className={`pane${key === tab ? ' on' : ''}`} inert={key !== tab}>
-            <FocusContext.Provider value={focused && key === tab}><Pane /></FocusContext.Provider>
+            <FocusContext.Provider value={focused && key === tab}><Suspense fallback={blank}><Pane /></Suspense></FocusContext.Provider>
           </div>
         ))}
       </div>
@@ -129,7 +156,7 @@ function Stack({ items, screenFor }: { items: TabItem[]; screenFor: (route: Rout
       {stack.map((entry) => (
         <Layer key={entry.key} entry={entry} under={!entry.leaving && shifted(entry)}>
           <FocusContext.Provider value={entry === top}>
-            <div className="stacked" inert={!entry.leaving && entry !== top}>{screenFor(entry.route)}</div>
+            <div className="stacked" inert={!entry.leaving && entry !== top}><Suspense fallback={blank}>{screenFor(entry.route)}</Suspense></div>
           </FocusContext.Provider>
         </Layer>
       ))}
@@ -202,14 +229,17 @@ useAuth.subscribe((now, before) => {
 });
 
 export default function App() {
-  const { status, userId, mustChangePassword, start } = useAuth();
-  useEffect(() => { start(); }, [start]);
+  const { status, userId, mustChangePassword } = useAuth();
+  useEffect(() => {
+    const timer = setTimeout(() => Object.values(loads).forEach((load) => load().catch(() => {})), 1500);
+    return () => clearTimeout(timer);
+  }, []);
 
   return (
     <>
       {status === 'loading' ? <div className="splash"><Logo height={64} /></div>
         : status === 'out' ? <Store />
-          : mustChangePassword ? <Password first />
+          : mustChangePassword ? <Suspense fallback={blank}><Password first /></Suspense>
             : <Agent key={userId} userId={userId!} />}
       <Toasts />
     </>
