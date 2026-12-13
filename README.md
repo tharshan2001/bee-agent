@@ -1,73 +1,23 @@
-# React + TypeScript + Vite
+# eBee.lk
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The public shop and the agents' app in one. Visitors order with a code sent to their phone and then follow their
+orders; agents sign in from the person icon (or at `/agent`) to order for customers and follow their earnings.
+It installs to the home screen.
 
-Currently, two official plugins are available:
+Built with Next.js. The server sends the shop's first page already drawn (refreshed at most once a minute), and the
+app takes over in the browser, where its own navigation reads the address.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
+npm run dev                                   # API_URL defaults to http://localhost:8085
+API_URL=... npm run build && npm start
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Serving it
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+It needs a Node server (`npm start`, or a host that runs Next.js), over HTTPS on its own address. `/api/` is passed
+to the backend at `API_URL` from that **same address**: the sign-in cookies depend on it. `API_URL` is read when the
+app is **built**.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+The backend also has to allow the app's address, or it refuses sign-in with "Invalid CORS request": add it to
+`APP_CORS_ALLOWED_ORIGINS` on the server. Customer codes need the backend's SMS settings (`DIALOG_SMS_*`).
