@@ -1,0 +1,251 @@
+/** The catalogue, one product, and the cart. */
+import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import {
+  IoArrowUndoOutline, IoCartOutline, IoCheckmark, IoCloseCircle, IoLogoWhatsapp, IoNotificationsOutline,
+  IoRefresh, IoSearch,
+} from 'react-icons/io5';
+import type { Product } from '../lib/data';
+import { lkr, percentOff, priceOf, stockOf } from '../lib/format';
+import { reducedMotion } from '../lib/util';
+import { shortName, useCategories, useHeight, useHideOnScroll, useProducts } from '../hooks';
+import { useAgent } from '../stores/agent';
+import { push, type Routes } from '../nav/nav';
+import { DURATION, EASE, LayerContext, useFocused } from '../nav/context';
+import Screen, { Scroller } from '../ui/Screen';
+import Logo from '../ui/Logo';
+import Mascot from '../ui/Mascot';
+import { Button, Link, Notice, Spinner } from '../ui/controls';
+import { ProductImage, Stepper } from '../ui/parts';
+
+const ALL = 'All';
+const OFFERS = 'Offers';
+
+const Price = ({ product }: { product: Product }) => (
+  <>
+    {lkr(priceOf(product))}
+    {percentOff(product) > 0 && <s className="was">{lkr(product.price)}</s>}
+  </>
+);
+
+/** Redrawn only when its own product or quantity changes, so a tap does not redraw the list. */
+const Card = memo(function Card({ product, qty }: { product: Product; qty: number }) {
+  const setQty = useAgent((s) => s.setQty);
+  const stock = stockOf(product);
+  const off = percentOff(product);
+
+  return (
+    <div className="card">
+      <div className="card-top">
+        <button className={`card-picture${stock === 0 ? ' out' : ''}`} aria-label={product.name}
+          onClick={(e) => {
+            const box = e.currentTarget.getBoundingClientRect();
+            push('product', { product, from: { x: box.x, y: box.y, w: box.width } });
+          }}>
+          <ProductImage product={product} />
+        </button>
+        {off > 0 && <span className="off">−{off}%</span>}
+        {stock !== 0 && (qty > 0 ? (
+          <button className="add added" onClick={() => setQty(product, 0)} aria-label={`${product.name} is in the cart. Remove`}>
+            <IoCheckmark size={18} />
+          </button>
+        ) : (
+          <button className="add" onClick={() => setQty(product, 1)} aria-label={`Add ${product.name}`}>
+            <IoCartOutline size={22} />
+          </button>
+        ))}
+      </div>
+      <p className="price"><Price product={product} /></p>
+      <p className="name">{product.name}</p>
+      {stock === 0 ? <p className="low">Out of stock</p>
+        : stock !== undefined && stock < 10 ? <p className="low">Only {stock} left</p> : null}
+    </div>
+  );
+});
+
+function CartBar() {
+  const count = useAgent((s) => s.count);
+  const total = useAgent((s) => s.total);
+  if (count === 0) return null;
+  return (
+    <div className="footer">
+      <button className="cartbar" onClick={() => push('cart')}>
+        <span>View cart · {count}</span><span>{lkr(total)}</span>
+      </button>
+    </div>
+  );
+}
+
+export function Shop() {
+  const version = useAgent((s) => s.version);
+  const unread = useAgent((s) => s.unread);
+  const cart = useAgent((s) => s.cart);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState(ALL);
+  const [headerRef, headerHeight] = useHeight();
+  const { hidden, onScroll, show } = useHideOnScroll(headerHeight);
+  const list = useRef<HTMLDivElement>(null);
+
+  const { categories, hasOffers } = useCategories(version);
+  const offers = category === OFFERS;
+  const { products, loading, error, stale, more, loadMore, refresh } = useProducts(
+    { category: category === ALL || offers ? undefined : category, offers, search: search.trim() }, version,
+  );
+  const chips = [ALL, ...(hasOffers ? [OFFERS] : []), ...categories];
+
+  // A different list starts at the top, with the whole header.
+  useEffect(() => { list.current?.parentElement?.scrollTo(0, 0); show(); }, [category, search, show]);
+
+  const near = (el: HTMLElement) => el.scrollHeight - el.scrollTop - el.clientHeight < el.clientHeight * 2.5;
+  // A short first page leaves nothing to scroll, so ask for the next one straight away.
+  useEffect(() => {
+    const el = list.current?.parentElement;
+    if (el && el.clientHeight > 0 && near(el)) loadMore();
+  }, [products, loadMore]);
+
+  return (
+    <div className="screen clip">
+      <Scroller onRefresh={refresh} spinnerTop={headerHeight} style={{ paddingTop: headerHeight }}
+        onScroll={(el) => { onScroll(el); if (near(el)) loadMore(); }}>
+        <div ref={list} className="grid">
+          {products.map((p) => <Card key={p.id} product={p} qty={cart[p.id] ?? 0} />)}
+        </div>
+        {products.length === 0 && (loading ? <div className="wait"><Spinner /></div>
+          : error ? <Link title={`${error}. Try again`} icon={IoRefresh} onClick={refresh} />
+            : <Notice mood="thinking" height={130} sub={search.trim() ? `No products match “${search.trim()}”.` : 'No products yet.'} />)}
+        {more && <div className="wait"><Spinner /></div>}
+        {error && products.length > 0 && <Link title="Load more" icon={IoRefresh} onClick={loadMore} />}
+      </Scroller>
+
+      <header ref={headerRef} className={`over${hidden ? ' gone' : ''}`} onFocus={show}>
+        <div className="pad">
+          <div className="head">
+            <Logo />
+            <button className="bell" onClick={() => push('alerts')} aria-label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}>
+              <IoNotificationsOutline size={22} />
+              {unread > 0 && <span className="dot" />}
+            </button>
+          </div>
+          {stale && <p className="stale">Offline. Prices and stock may be out of date.</p>}
+          <div className="search">
+            <IoSearch size={20} />
+            <input type="search" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search products" aria-label="Search products" />
+            {search && <button onClick={() => setSearch('')} aria-label="Clear search"><IoCloseCircle size={20} /></button>}
+          </div>
+        </div>
+        <div className="chips" role="tablist">
+          {chips.map((c) => (
+            <button key={c} role="tab" className="chip" aria-selected={category === c} aria-label={c}
+              onClick={() => setCategory(c)}>{shortName(c, categories)}</button>
+          ))}
+        </div>
+      </header>
+      <CartBar />
+    </div>
+  );
+}
+
+export function ProductScreen({ product: opened, from }: Routes['product']) {
+  const product = useAgent((s) => s.products.find((p) => p.id === opened.id)) ?? opened;
+  const qty = useAgent((s) => s.cart[opened.id]) ?? 0;
+  const setQty = useAgent((s) => s.setQty);
+  const focused = useFocused();
+  const { leaving, animate, done } = useContext(LayerContext);
+  const root = useRef<HTMLDivElement>(null);
+
+  // The picture grows out of the card it was tapped on, and goes back into that same card.
+  const fly = (out: boolean) => {
+    const screen = root.current!;
+    const picture = screen.querySelector<HTMLElement>('.hero')!;
+    const box = picture.getBoundingClientRect();
+    const scrolled = screen.querySelector('.scroll')!.scrollTop;
+    const away = {
+      transform: `translate(${from!.x - box.x}px, ${from!.y - box.y}px) scale(${from!.w / box.width})`,
+    };
+    const timing: KeyframeAnimationOptions = {
+      duration: reducedMotion() ? 0 : out ? 260 : DURATION + 20, easing: EASE, fill: out ? 'forwards' : 'backwards',
+    };
+    const frames = (a: Keyframe, b: Keyframe) => (out ? [b, a] : [a, b]);
+    screen.querySelectorAll('.veil, .rest, .backrow, .footer').forEach((el) => {
+      el.animate(frames({ opacity: 0 }, { opacity: 1 }), timing);
+    });
+    // Scrolled away, the picture has nowhere to fly from, so it only fades.
+    return picture.animate(
+      scrolled > box.height * 0.5 ? frames({ opacity: 0 }, { opacity: 1 }) : frames(away, { transform: 'none' }),
+      timing,
+    );
+  };
+
+  // Once on the way in, and once on the way out.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => { if (from && animate) fly(false); }, []);
+  useLayoutEffect(() => {
+    if (!leaving || !from) return;
+    fly(true).onfinish = done;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leaving]);
+
+  const stock = stockOf(product);
+  const share = () => window.open(
+    `https://wa.me/?text=${encodeURIComponent(`${product.name}\n${lkr(priceOf(product))}\nOrder through me, delivered to you.`)}`,
+    '_blank', 'noopener',
+  );
+
+  const footer = stock === 0 ? <Button title="Out of stock" disabled />
+    : qty === 0 ? <Button title="Add to cart" onClick={() => setQty(product, 1)} />
+      : (
+        <div className="buy">
+          <Stepper qty={qty} max={stock} name={product.name} onChange={(n) => setQty(product, n)} />
+          <Button title="View cart" onClick={() => push('cart')} />
+        </div>
+      );
+
+  return (
+    <div ref={root} className="flight" inert={!focused}>
+      <div className="veil" />
+      <Screen back="Product" footer={footer}>
+        <div className="hero"><ProductImage product={product} eager /></div>
+        <div className="rest">
+          <h2 className="product-name">{product.name}</h2>
+          <p className="product-price"><Price product={product} /></p>
+          {stock !== undefined && <p className="muted">{stock === 0 ? 'Out of stock' : `${stock} in stock`}</p>}
+          {stock === 0 && <Mascot mood="surprised" height={92} />}
+          {product.description && <p className="description">{product.description}</p>}
+          <Link title="Share on WhatsApp" icon={IoLogoWhatsapp} onClick={share} />
+        </div>
+      </Screen>
+    </div>
+  );
+}
+
+export function CartScreen() {
+  const { products, cart, count, total, setQty, customer } = useAgent();
+  const [removed, setRemoved] = useState<Product | null>(null);
+  const pick = () => push('customers', { picking: true });
+
+  return (
+    <Screen back="Cart" footer={count === 0 ? null : !customer ? <Button title="Choose customer" onClick={pick} /> : (
+      <>
+        <Button title={`Order for ${customer.firstName}`} onClick={() => push('review')} />
+        <Link title="Change customer" onClick={pick} />
+      </>
+    )}>
+      {count === 0 && <Notice mood="sleepy" sub="Your cart is empty." />}
+      {products.map((p) => (
+        <div key={p.id} className="line">
+          <ProductImage product={p} size={56} />
+          <div className="grow">
+            <p className="line-name">{p.name}</p>
+            <p className="price">{lkr(priceOf(p) * cart[p.id])}</p>
+          </div>
+          <Stepper qty={cart[p.id]} max={stockOf(p)} name={p.name}
+            onChange={(n) => { if (n === 0) setRemoved(p); setQty(p, n); }} />
+        </div>
+      ))}
+      {removed && !cart[removed.id] && (
+        <Link title={`Undo removing ${removed.name}`} icon={IoArrowUndoOutline} onClick={() => setQty(removed, 1)} />
+      )}
+      {count > 0 && <div className="total"><span className="muted">Total</span><strong className="amount">{lkr(total)}</strong></div>}
+    </Screen>
+  );
+}
