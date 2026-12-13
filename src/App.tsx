@@ -7,8 +7,9 @@ import type { IconType } from 'react-icons';
 import { useAuth } from './stores/auth';
 import { useAgent } from './stores/agent';
 import { useCustomer } from './stores/customer';
+import { store } from './lib/util';
 import { hideToast, useToasts } from './stores/toast';
-import { back, popToTabs, resetNav, setTab, useNav, type Entry, type Route, type Tab } from './nav/nav';
+import { back, popToTabs, push, resetNav, setTab, useNav, type Entry, type Route, type Tab } from './nav/nav';
 import Layer from './nav/layer';
 import { FocusContext, slides } from './nav/context';
 import Logo from './ui/Logo';
@@ -136,8 +137,12 @@ function Stack({ items, screenFor }: { items: TabItem[]; screenFor: (route: Rout
   );
 }
 
+/** Set once an agent has been signed in here: signed out, this phone opens on their sign-in. */
+const AGENT_PHONE = 'ebee-agent-phone';
+
 function Agent({ userId }: { userId: string }) {
   useEffect(() => {
+    store.set(AGENT_PHONE, true);
     const agent = useAgent.getState();
     agent.open(userId);
     const seen = () => {
@@ -161,6 +166,9 @@ function Store() {
     const cart = useAgent.getState();
     cart.open('shop', false);
     useCustomer.getState().load();
+    // Only over the shop itself: a shared link or an open screen stays, and Back leads to the shop.
+    const { stack, tab } = useNav.getState();
+    if (store.get(AGENT_PHONE) && !useCustomer.getState().me && tab === 'shop' && stack.length === 0) push('agentSignIn');
     const seen = () => { if (document.visibilityState === 'visible') cart.refreshCart(); };
     document.addEventListener('visibilitychange', seen);
     return () => document.removeEventListener('visibilitychange', seen);
