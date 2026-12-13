@@ -1,12 +1,12 @@
 /** Earnings, payouts, alerts and the agent's own page. */
 import { useState } from 'react';
 import {
-  IoChevronForward, IoEllipse, IoKeyOutline, IoLogOutOutline, IoPeopleOutline, IoPhonePortraitOutline, IoReceiptOutline,
+  IoCashOutline, IoChevronForward, IoEllipse, IoKeyOutline, IoLogOutOutline, IoPeopleOutline, IoPhonePortraitOutline, IoReceiptOutline,
 } from 'react-icons/io5';
 import {
-  fetchAlerts, fetchCommissions, fetchMe, fetchPayouts, readAlert, readAllAlerts, type Alert,
+  fetchAlerts, fetchCommissions, fetchMe, fetchOrders, fetchPayouts, readAlert, readAllAlerts, type Alert,
 } from '../lib/data';
-import { formatDate, lkr, timeAgo } from '../lib/format';
+import { formatDate, lkr, shortDate, timeAgo, type Stage } from '../lib/format';
 import { useLoad } from '../hooks';
 import { useAgent } from '../stores/agent';
 import { useAuth } from '../stores/auth';
@@ -15,16 +15,26 @@ import { popToTabs, push, setTab } from '../nav/nav';
 import Screen, { Waiting } from '../ui/Screen';
 import Mascot from '../ui/Mascot';
 import { Button, Link, Notice, Row, Sheet } from '../ui/controls';
+import { Status } from '../ui/parts';
 
-const WORDS: Record<string, string> = {
-  PENDING: 'Waiting', CALCULATED: 'Waiting', APPROVED: 'Approved', PROCESSING: 'Being paid',
-  PAID: 'Paid', REJECTED: 'Rejected', ERROR: 'Check with office', CANCELLED: 'Cancelled',
+const STAGES: Record<string, Stage> = {
+  PENDING: { label: 'Waiting', tone: 'plain' }, CALCULATED: { label: 'Waiting', tone: 'plain' },
+  APPROVED: { label: 'Approved', tone: 'busy' }, PROCESSING: { label: 'Being paid', tone: 'busy' },
+  PAID: { label: 'Paid', tone: 'ok' }, REJECTED: { label: 'Rejected', tone: 'bad' },
+  ERROR: { label: 'Check with office', tone: 'bad' }, CANCELLED: { label: 'Cancelled', tone: 'bad' },
 };
 const OWED = ['PENDING', 'CALCULATED', 'APPROVED', 'PROCESSING'];
 const STEP = 30;
 
+/** Commissions with the customer's name, which is on the order and not on the commission. */
+async function fetchEarnings() {
+  const [commissions, orders] = await Promise.all([fetchCommissions(), fetchOrders().catch(() => [])]);
+  const names = new Map(orders.map((o) => [o.id, o.customerName]));
+  return commissions.map((c) => ({ ...c, customerName: c.orderId ? names.get(c.orderId) : undefined }));
+}
+
 export function Earnings() {
-  const { data, error, reload } = useLoad(fetchCommissions);
+  const { data, error, reload } = useLoad(fetchEarnings);
   const [shown, setShown] = useState(STEP);
   if (!data) return <Waiting error={error} onRetry={reload} />;
 
@@ -32,7 +42,6 @@ export function Earnings() {
 
   return (
     <Screen onRefresh={reload}>
-      <h1 className="big">Earnings</h1>
       <div className="panel owed">
         <div className="grow">
           <p className="muted">Waiting to be paid</p>
@@ -43,8 +52,15 @@ export function Earnings() {
       </div>
       {data.length === 0 && <p className="muted gap">Commission from your orders shows here.</p>}
       {data.slice(0, shown).map((c) => (
-        <Row key={c.id} title={c.orderNumber} sub={`${formatDate(c.createdAt)} · ${WORDS[c.status] ?? c.status}`}
-          right={lkr(c.commissionAmount)} onClick={c.orderId ? () => push('order', { id: c.orderId! }) : undefined} />
+        <button key={c.id} className="order" onClick={c.orderId ? () => push('order', { id: c.orderId! }) : undefined}>
+          <span className="order-icon"><IoCashOutline size={22} /></span>
+          <span className="grow">
+            <Status stage={STAGES[c.status] ?? { label: c.status, tone: 'plain' }} />
+            <span className="order-name">{c.customerName || c.orderNumber}</span>
+            <span className="order-date">{shortDate(c.createdAt)}</span>
+          </span>
+          <span className="order-amount">{lkr(c.commissionAmount)}</span>
+        </button>
       ))}
       {data.length > shown && <Link title="Show more" onClick={() => setShown(shown + STEP)} />}
     </Screen>
