@@ -3,10 +3,12 @@ import {
   IoAlertCircleOutline, IoCard, IoCardOutline, IoCheckmarkCircleOutline, IoInformationCircleOutline, IoPerson,
   IoPersonOutline, IoReceipt, IoReceiptOutline, IoStorefront, IoStorefrontOutline,
 } from 'react-icons/io5';
+import type { IconType } from 'react-icons';
 import { useAuth } from './stores/auth';
 import { useAgent } from './stores/agent';
+import { useCustomer } from './stores/customer';
 import { hideToast, useToasts } from './stores/toast';
-import { resetNav, setTab, useNav, type Entry, type Route, type Tab } from './nav/nav';
+import { back, popToTabs, resetNav, setTab, useNav, type Entry, type Route, type Tab } from './nav/nav';
 import Layer from './nav/layer';
 import { FocusContext, slides } from './nav/context';
 import Logo from './ui/Logo';
@@ -15,15 +17,34 @@ import { Customers, NewCustomer, Placed, Review } from './screens/checkout';
 import { OrderScreen, Orders } from './screens/orders';
 import { Alerts, Earnings, Payouts, Profile } from './screens/account';
 import { Login, Password } from './screens/auth';
+import {
+  ChangeAddress, CustomerProfile, CustomerSignIn, DeliveryDetails, EnterCode, GuestPlaced, MyOrder, MyOrders,
+} from './screens/store';
 
-const TABS = [
-  { key: 'shop', label: 'Shop', on: IoStorefront, off: IoStorefrontOutline, screen: Shop },
+interface TabItem { key: Tab; label: string; on: IconType; off: IconType; screen: () => ReactNode }
+
+const SHOP: TabItem = { key: 'shop', label: 'Shop', on: IoStorefront, off: IoStorefrontOutline, screen: Shop };
+const AGENT_TABS: TabItem[] = [
+  SHOP,
   { key: 'orders', label: 'Orders', on: IoReceipt, off: IoReceiptOutline, screen: Orders },
   { key: 'earnings', label: 'Earnings', on: IoCard, off: IoCardOutline, screen: Earnings },
   { key: 'profile', label: 'Profile', on: IoPerson, off: IoPersonOutline, screen: Profile },
-] as const;
+];
+/** A visitor has the shop alone; a signed-in customer also their orders and details. */
+const GUEST_TABS: TabItem[] = [SHOP];
+const CUSTOMER_TABS: TabItem[] = [
+  SHOP,
+  { key: 'orders', label: 'My orders', on: IoReceipt, off: IoReceiptOutline, screen: MyOrders },
+  { key: 'profile', label: 'Profile', on: IoPerson, off: IoPersonOutline, screen: CustomerProfile },
+];
 
-function screenFor(route: Route): ReactNode {
+/** An address that belongs to the other side of the app, opened or left over: step back off it. */
+function Gone() {
+  useEffect(() => { back(); }, []);
+  return null;
+}
+
+function agentScreen(route: Route): ReactNode {
   switch (route.name) {
     case 'product': return <ProductScreen {...route.params} />;
     case 'cart': return <CartScreen />;
@@ -35,15 +56,31 @@ function screenFor(route: Route): ReactNode {
     case 'payouts': return <Payouts />;
     case 'alerts': return <Alerts />;
     case 'password': return <Password />;
+    default: return <Gone />;
+  }
+}
+
+function shopScreen(route: Route): ReactNode {
+  switch (route.name) {
+    case 'product': return <ProductScreen {...route.params} />;
+    case 'cart': return <CartScreen />;
+    case 'details': return <DeliveryDetails />;
+    case 'code': return <EnterCode {...route.params} />;
+    case 'placed': return <GuestPlaced {...route.params} />;
+    case 'order': return <MyOrder {...route.params} />;
+    case 'signin': return <CustomerSignIn />;
+    case 'agentSignIn': return <Login />;
+    case 'address': return <ChangeAddress />;
+    default: return <Gone />;
   }
 }
 
 /** A slim floating pill: the open tab is a yellow capsule with its name, the rest are plain icons. */
-function TabBar({ tab }: { tab: Tab }) {
+function TabBar({ items, tab }: { items: TabItem[]; tab: Tab }) {
   return (
     <nav className="tabbar">
       <div role="tablist">
-        {TABS.map(({ key, label, on: On, off: Off }) => (
+        {items.map(({ key, label, on: On, off: Off }) => (
           <button key={key} role="tab" aria-selected={tab === key} aria-label={label} onClick={() => setTab(key)}>
             {tab === key ? <On size={22} /> : <Off size={22} />}
             <span>{label}</span>
@@ -54,28 +91,52 @@ function TabBar({ tab }: { tab: Tab }) {
   );
 }
 
-/** The four tabs, each kept as it was left. */
-function Tabs({ tab, focused, under, covered }: { tab: Tab; focused: boolean; under: boolean; covered: boolean }) {
+/** The tabs, each kept as it was left. */
+function Tabs({ items, tab, focused, under, covered }: {
+  items: TabItem[]; tab: Tab; focused: boolean; under: boolean; covered: boolean;
+}) {
   const [visited, setVisited] = useState<Tab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
   return (
     <div className={`layer tabs${under ? ' under' : ''}`} inert={covered}>
       <div className="panes">
-        {TABS.filter((t) => visited.includes(t.key)).map(({ key, screen: Pane }) => (
+        {items.filter((t) => t.key === tab || visited.includes(t.key)).map(({ key, screen: Pane }) => (
           <div key={key} className={`pane${key === tab ? ' on' : ''}`} inert={key !== tab}>
             <FocusContext.Provider value={focused && key === tab}><Pane /></FocusContext.Provider>
           </div>
         ))}
       </div>
-      <TabBar tab={tab} />
+      {items.length > 1 && <TabBar items={items} tab={tab} />}
     </div>
   );
 }
 
-function Main({ userId }: { userId: string }) {
-  const tab = useNav((s) => s.tab);
+/** The tabs with the stack of screens over them. */
+function Stack({ items, screenFor }: { items: TabItem[]; screenFor: (route: Route) => ReactNode }) {
+  const chosen = useNav((s) => s.tab);
   const stack = useNav((s) => s.stack);
+  const tab = items.some((t) => t.key === chosen) ? chosen : 'shop';
 
+  const live = stack.filter((e) => !e.leaving);
+  const top: Entry | undefined = live[live.length - 1];
+  const above = (e?: Entry) => live[e ? live.indexOf(e) + 1 : 0];
+  const shifted = (e?: Entry) => !!above(e) && slides(above(e));
+
+  return (
+    <>
+      <Tabs items={items} tab={tab} focused={live.length === 0} under={shifted()} covered={live.length > 0} />
+      {stack.map((entry) => (
+        <Layer key={entry.key} entry={entry} under={!entry.leaving && shifted(entry)}>
+          <FocusContext.Provider value={entry === top}>
+            <div className="stacked" inert={!entry.leaving && entry !== top}>{screenFor(entry.route)}</div>
+          </FocusContext.Provider>
+        </Layer>
+      ))}
+    </>
+  );
+}
+
+function Agent({ userId }: { userId: string }) {
   useEffect(() => {
     const agent = useAgent.getState();
     agent.open(userId);
@@ -89,23 +150,23 @@ function Main({ userId }: { userId: string }) {
     return () => { document.removeEventListener('visibilitychange', seen); clearInterval(poll); };
   }, [userId]);
 
-  const live = stack.filter((e) => !e.leaving);
-  const top: Entry | undefined = live[live.length - 1];
-  const above = (e?: Entry) => live[e ? live.indexOf(e) + 1 : 0];
-  const shifted = (e?: Entry) => !!above(e) && slides(above(e));
+  return <Stack items={AGENT_TABS} screenFor={agentScreen} />;
+}
 
-  return (
-    <>
-      <Tabs tab={tab} focused={live.length === 0} under={shifted()} covered={live.length > 0} />
-      {stack.map((entry) => (
-        <Layer key={entry.key} entry={entry} under={!entry.leaving && shifted(entry)}>
-          <FocusContext.Provider value={entry === top}>
-            <div className="stacked" inert={!entry.leaving && entry !== top}>{screenFor(entry.route)}</div>
-          </FocusContext.Provider>
-        </Layer>
-      ))}
-    </>
-  );
+/** The public shop, for visitors and signed-in customers. */
+function Store() {
+  const signedIn = useCustomer((s) => !!s.me);
+
+  useEffect(() => {
+    const cart = useAgent.getState();
+    cart.open('shop', false);
+    useCustomer.getState().load();
+    const seen = () => { if (document.visibilityState === 'visible') cart.refreshCart(); };
+    document.addEventListener('visibilitychange', seen);
+    return () => document.removeEventListener('visibilitychange', seen);
+  }, []);
+
+  return <Stack items={signedIn ? CUSTOMER_TABS : GUEST_TABS} screenFor={shopScreen} />;
 }
 
 function Toasts() {
@@ -126,8 +187,11 @@ function Toasts() {
   );
 }
 
-// The next person to sign in starts on the shop, not where this one left off.
-useAuth.subscribe((now, before) => { if (before.status === 'in' && now.status === 'out') resetNav(); });
+// Signing in or out as an agent starts on the shop, not where the other side left off.
+useAuth.subscribe((now, before) => {
+  if (before.status === 'in' && now.status === 'out') resetNav();
+  if (before.status === 'out' && now.status === 'in') popToTabs(resetNav);
+});
 
 export default function App() {
   const { status, userId, mustChangePassword, start } = useAuth();
@@ -136,9 +200,9 @@ export default function App() {
   return (
     <>
       {status === 'loading' ? <div className="splash"><Logo height={64} /></div>
-        : status === 'out' ? <Login />
+        : status === 'out' ? <Store />
           : mustChangePassword ? <Password first />
-            : <Main key={userId} userId={userId!} />}
+            : <Agent key={userId} userId={userId!} />}
       <Toasts />
     </>
   );

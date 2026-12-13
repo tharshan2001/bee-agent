@@ -1,4 +1,4 @@
-import type { Order, Product } from './data';
+import type { Product } from './data';
 
 /** 4500 → "LKR 4,500"; cents only when there are some. */
 export function lkr(amount: number) {
@@ -20,7 +20,7 @@ export const percentOff = (p: Product) =>
 export type Stage = { label: string; tone: 'ok' | 'bad' | 'busy' | 'plain' };
 
 /** Where the order has got to, in one word or two. */
-export function stageOf(o: Order): Stage {
+export function stageOf(o: { status: string; deliveryStatus?: string | null }): Stage {
   if (o.status === 'CANCELLED') return { label: 'Cancelled', tone: 'bad' };
   if (o.status === 'RETURNED' || o.status === 'RETURN_EXCHANGE') return { label: 'Returned', tone: 'bad' };
   if (o.status === 'DELIVERED' || o.deliveryStatus === 'DELIVERED') return { label: 'Delivered', tone: 'ok' };

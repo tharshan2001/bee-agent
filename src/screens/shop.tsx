@@ -2,13 +2,15 @@
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   IoArrowUndoOutline, IoCartOutline, IoCheckmark, IoCloseCircle, IoLogoWhatsapp, IoNotificationsOutline,
-  IoRefresh, IoSearch,
+  IoPersonOutline, IoRefresh, IoSearch,
 } from 'react-icons/io5';
 import type { Product } from '../lib/data';
 import { lkr, percentOff, priceOf, stockOf } from '../lib/format';
 import { reducedMotion } from '../lib/util';
 import { shortName, useCategories, useHeight, useHideOnScroll, useProducts } from '../hooks';
 import { useAgent } from '../stores/agent';
+import { useAuth } from '../stores/auth';
+import { useCustomer } from '../stores/customer';
 import { push, type Routes } from '../nav/nav';
 import { DURATION, EASE, LayerContext, useFocused } from '../nav/context';
 import Screen, { Scroller } from '../ui/Screen';
@@ -79,6 +81,8 @@ export function Shop() {
   const version = useAgent((s) => s.version);
   const unread = useAgent((s) => s.unread);
   const cart = useAgent((s) => s.cart);
+  const staff = useAuth((s) => s.status === 'in');
+  const customer = useCustomer((s) => !!s.me);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(ALL);
   const [headerRef, headerHeight] = useHeight();
@@ -120,10 +124,16 @@ export function Shop() {
         <div className="pad">
           <div className="head">
             <Logo />
-            <button className="bell" onClick={() => push('alerts')} aria-label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}>
-              <IoNotificationsOutline size={22} />
-              {unread > 0 && <span className="dot" />}
-            </button>
+            {staff ? (
+              <button className="bell" onClick={() => push('alerts')} aria-label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}>
+                <IoNotificationsOutline size={22} />
+                {unread > 0 && <span className="dot" />}
+              </button>
+            ) : !customer && (
+              <button className="bell" onClick={() => push('signin')} aria-label="Sign in">
+                <IoPersonOutline size={22} />
+              </button>
+            )}
           </div>
           {stale && <p className="stale">Offline. Prices and stock may be out of date.</p>}
           <div className="search">
@@ -186,8 +196,9 @@ export function ProductScreen({ product: opened, from }: Routes['product']) {
   }, [leaving]);
 
   const stock = stockOf(product);
+  const staff = useAuth((s) => s.status === 'in');
   const share = () => window.open(
-    `https://wa.me/?text=${encodeURIComponent(`${product.name}\n${lkr(priceOf(product))}\nOrder through me, delivered to you.`)}`,
+    `https://wa.me/?text=${encodeURIComponent(`${product.name}\n${lkr(priceOf(product))}\n${staff ? 'Order through me, delivered to you.' : location.origin}`)}`,
     '_blank', 'noopener',
   );
 
@@ -222,9 +233,11 @@ export function CartScreen() {
   const { products, cart, count, total, setQty, customer } = useAgent();
   const [removed, setRemoved] = useState<Product | null>(null);
   const pick = () => push('customers', { picking: true });
+  const staff = useAuth((s) => s.status === 'in');
 
   return (
-    <Screen back="Cart" footer={count === 0 ? null : !customer ? <Button title="Choose customer" onClick={pick} /> : (
+    <Screen back="Cart" footer={count === 0 ? null : !staff ? <Button title="Place order" onClick={() => push('details')} />
+      : !customer ? <Button title="Choose customer" onClick={pick} /> : (
       <>
         <Button title={`Order for ${customer.firstName}`} onClick={() => push('review')} />
         <Link title="Change customer" onClick={pick} />

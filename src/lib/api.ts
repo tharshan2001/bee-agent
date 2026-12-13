@@ -42,15 +42,18 @@ export function refresh(): Promise<Session> {
 
 const OPEN = ['/auth/login', '/auth/refresh', '/auth/forgot-password', '/auth/verify-otp', '/auth/reset-password'];
 
+/** The customer's side signs in with its own cookie and never with the staff token. */
+const isOpen = (url = '') => OPEN.includes(url) || url.startsWith('/shop/');
+
 api.interceptors.request.use((config) => {
-  if (accessToken && !OPEN.includes(config.url ?? '')) config.headers.Authorization = `Bearer ${accessToken}`;
+  if (accessToken && !isOpen(config.url)) config.headers.Authorization = `Bearer ${accessToken}`;
   return config;
 });
 
 api.interceptors.response.use(undefined, async (error: AxiosError) => {
   const request = error.config as InternalAxiosRequestConfig & { retried?: boolean };
   // A 401 from signing in is the answer (wrong password), not an expired session.
-  if (error.response?.status === 401 && !request.retried && !OPEN.includes(request.url ?? '')) {
+  if (error.response?.status === 401 && !request.retried && !isOpen(request.url)) {
     request.retried = true;
     try {
       await refresh();

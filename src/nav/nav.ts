@@ -1,6 +1,7 @@
 /** A small screen stack on top of the browser's history, so Back always does what the phone expects. */
 import { create } from 'zustand';
 import type { Product } from '../lib/data';
+import type { Details } from '../lib/shop';
 
 export type Tab = 'shop' | 'orders' | 'earnings' | 'profile';
 export interface Rect { x: number; y: number; w: number }
@@ -16,6 +17,12 @@ export interface Routes {
   payouts: undefined;
   alerts: undefined;
   password: undefined;
+  /** The public shop: a visitor's way to an order, and a customer's pages. */
+  details: undefined;
+  code: { phone: string; details?: Details };
+  signin: undefined;
+  agentSignIn: undefined;
+  address: undefined;
 }
 export type Name = keyof Routes;
 export type Route = { [N in Name]: { name: N; params: Routes[N] } }[Name];
@@ -23,7 +30,8 @@ export interface Entry { key: number; idx: number; route: Route; leaving?: boole
 interface State { idx: number; tab: Tab; route?: Route }
 
 const TAB_PATHS: Record<Tab, string> = { shop: '/', orders: '/orders', earnings: '/earnings', profile: '/profile' };
-const pathOf = (route: Route) => (route.name === 'order' ? `/order/${route.params.id}` : `/${route.name}`);
+const pathOf = (route: Route) => (route.name === 'order' ? `/order/${route.params.id}`
+  : route.name === 'agentSignIn' ? '/agent' : `/${route.name}`);
 
 let nextKey = 1;
 const entry = (idx: number, route: Route, animate = true): Entry => ({ key: nextKey++, idx, route, animate });
@@ -38,8 +46,9 @@ function initial(): { tab: Tab; stack: Entry[] } {
   const tab = (Object.keys(TAB_PATHS) as Tab[]).find((t) => TAB_PATHS[t] === path) ?? 'shop';
   const order = /^\/order\/([\w-]+)$/.exec(path)?.[1];
   const route: Route | undefined = order ? { name: 'order', params: { id: order } }
-    : path === '/cart' || path === '/alerts' || path === '/payouts'
-      ? { name: path.slice(1) as 'cart', params: undefined } : undefined;
+    : path === '/agent' ? { name: 'agentSignIn', params: undefined }
+      : ['/cart', '/alerts', '/payouts', '/signin'].includes(path)
+        ? { name: path.slice(1) as 'cart', params: undefined } : undefined;
   history.replaceState({ idx: 0, tab, route } satisfies State, '', path);
   return { tab, stack: route ? [entry(0, route, false)] : [] };
 }

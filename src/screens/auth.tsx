@@ -12,6 +12,7 @@ import { Button, Field, Link } from '../ui/controls';
 
 const fail = (title: string) => { haptics.error(); toast.error(title); };
 
+/** Staff sign-in for agents, a screen over the public shop. */
 export function Login() {
   const login = useAuth((s) => s.login);
   const [forgot, setForgot] = useState(false);
@@ -47,6 +48,11 @@ export function Login() {
 
   return (
     <form className="screen form" onSubmit={submit} noValidate>
+      <div className="backrow">
+        <button type="button" className="back" onClick={back} aria-label="Back">
+          <IoChevronBack size={22} /><h1>Agents</h1>
+        </button>
+      </div>
       <div className="scroll content middle">
         {/* Eyelids down while a hidden password is being typed. */}
         <Mascot mood="calm" height={170} eyesClosed={typing && !shown} />
