@@ -14,6 +14,7 @@ import { useCustomer } from '../stores/customer';
 import { toast } from '../stores/toast';
 import { back, popToTabs, push, replace, setTab, type Routes } from '../nav/nav';
 import Screen, { Waiting } from '../ui/Screen';
+import InstallRow from '../ui/InstallRow';
 import { Button, Chips, Field, Link, Notice, Row, Sheet } from '../ui/controls';
 import { ProductImage, Status } from '../ui/parts';
 import { REACHED, STEPS } from './orders';
@@ -190,6 +191,7 @@ export function CustomerSignIn() {
         <Field label="Phone" type="tel" autoComplete="tel" placeholder="07X XXX XXXX" value={phone} onValue={setPhone} />
         <p className="muted small gap">We will send you a code by SMS.</p>
       </form>
+      <InstallRow />
     </Screen>
   );
 }
@@ -269,6 +271,7 @@ export function CustomerProfile() {
         {me.district && <p className="muted small">{me.district}</p>}
       </div>
       {me.name && <Row left={<IoHomeOutline size={22} />} title="Change address" onClick={() => push('address')} />}
+      <InstallRow />
       <Row left={<IoLogOutOutline size={22} />} title="Sign out" danger onClick={() => setLeaving(true)} />
       {leaving && (
         <Sheet label="Sign out" onClose={() => setLeaving(false)}>

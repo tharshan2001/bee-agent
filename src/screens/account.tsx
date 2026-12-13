@@ -1,7 +1,7 @@
 /** Earnings, payouts, alerts and the agent's own page. */
 import { useState } from 'react';
 import {
-  IoCashOutline, IoChevronForward, IoEllipse, IoKeyOutline, IoLogOutOutline, IoPeopleOutline, IoPhonePortraitOutline, IoReceiptOutline,
+  IoCashOutline, IoChevronForward, IoEllipse, IoKeyOutline, IoLogOutOutline, IoPeopleOutline, IoReceiptOutline,
 } from 'react-icons/io5';
 import {
   fetchAlerts, fetchCommissions, fetchMe, fetchOrders, fetchPayouts, readAlert, readAllAlerts, type Alert,
@@ -10,7 +10,7 @@ import { formatDate, lkr, shortDate, timeAgo, type Stage } from '../lib/format';
 import { useLoad } from '../hooks';
 import { useAgent } from '../stores/agent';
 import { useAuth } from '../stores/auth';
-import { install, useInstall } from '../pwa';
+import InstallRow from '../ui/InstallRow';
 import { popToTabs, push, setTab } from '../nav/nav';
 import Screen, { Waiting } from '../ui/Screen';
 import Mascot from '../ui/Mascot';
@@ -130,8 +130,6 @@ export function Profile() {
   const logout = useAuth((s) => s.logout);
   const { data: me } = useLoad(fetchMe);
   const [asking, setAsking] = useState(false);
-  const [showSteps, setShowSteps] = useState(false);
-  const installable = useInstall();
 
   return (
     <Screen>
@@ -141,10 +139,7 @@ export function Profile() {
         <Row left={<IoPeopleOutline size={22} />} title="My customers" onClick={() => push('customers', { picking: false })} />
         <Row left={<IoReceiptOutline size={22} />} title="Payouts" onClick={() => push('payouts')} />
         <Row left={<IoKeyOutline size={22} />} title="Change password" onClick={() => push('password')} />
-        {installable && (
-          <Row left={<IoPhonePortraitOutline size={22} />} title="Add to home screen"
-            onClick={() => (installable === 'prompt' ? install() : setShowSteps(true))} />
-        )}
+        <InstallRow />
         <Row left={<IoLogOutOutline size={22} />} title="Log out" danger onClick={() => setAsking(true)} />
       </div>
       {asking && (
@@ -157,17 +152,6 @@ export function Profile() {
                 <Button variant="danger" title="Log out" onClick={() => close(logout)} />
                 <Link title="Cancel" onClick={() => close()} />
               </div>
-            </>
-          )}
-        </Sheet>
-      )}
-      {showSteps && (
-        <Sheet label="Add to home screen" onClose={() => setShowSteps(false)}>
-          {(close) => (
-            <>
-              <h2 className="center">Add to home screen</h2>
-              <p className="muted center">In Safari, tap the Share button, then “Add to Home Screen”.</p>
-              <div className="stack"><Button title="OK" onClick={() => close()} /></div>
             </>
           )}
         </Sheet>
