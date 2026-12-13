@@ -189,7 +189,7 @@ export function CustomerSignIn() {
     )}>
       <form onSubmit={submit} noValidate>
         <Field label="Phone" type="tel" autoComplete="tel" placeholder="07X XXX XXXX" value={phone} onValue={setPhone} />
-        <p className="muted small gap">We will send you a code by SMS.</p>
+        <p className="muted small gap">We will send you a 6-digit code by SMS.</p>
       </form>
       <InstallRow />
     </Screen>

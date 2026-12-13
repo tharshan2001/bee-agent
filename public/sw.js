@@ -29,9 +29,10 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api')) return;
-  // Pages: the newest from the server, or the saved one without a connection.
+  // Pages: the newest from the server, or the saved one without a connection. The server is always asked, as the
+  // browser would otherwise show its own old copy once after a release, pointing at files that are gone.
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).then((r) => (url.pathname === '/' ? keep('/', r) : r)).catch(() => caches.match('/')));
+    event.respondWith(fetch(request, { cache: 'no-cache' }).then((r) => (url.pathname === '/' ? keep('/', r) : r)).catch(() => caches.match('/')));
     return;
   }
   // Built files carry their contents in their names, so a saved copy is always right.

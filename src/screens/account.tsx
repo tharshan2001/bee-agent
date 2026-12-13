@@ -117,7 +117,7 @@ export function Alerts() {
   return (
     <Screen back="Alerts" onRefresh={reload}>
       {data.some((a) => !a.read) && <Link title="Mark all read" onClick={readAll} />}
-      {data.length === 0 && <Notice mood="calm" title="No alerts" sub="You are all caught up." />}
+      {data.length === 0 && <Notice mood="calm" title="No alerts" />}
       {data.map((a) => (
         <Row key={a.id} title={a.title} sub={`${a.message} · ${timeAgo(a.createdAt)}`} bold={!a.read} danger={isBadNews(a)}
           left={<IoEllipse size={10} className={a.read ? 'mark read' : 'mark'} />} onClick={() => open(a)} />
@@ -140,16 +140,16 @@ export function Profile() {
         <Row left={<IoReceiptOutline size={22} />} title="Payouts" onClick={() => push('payouts')} />
         <Row left={<IoKeyOutline size={22} />} title="Change password" onClick={() => push('password')} />
         <InstallRow />
-        <Row left={<IoLogOutOutline size={22} />} title="Log out" danger onClick={() => setAsking(true)} />
+        <Row left={<IoLogOutOutline size={22} />} title="Sign out" danger onClick={() => setAsking(true)} />
       </div>
       {asking && (
-        <Sheet label="Log out?" onClose={() => setAsking(false)}>
+        <Sheet label="Sign out?" onClose={() => setAsking(false)}>
           {(close) => (
             <>
               <Mascot mood="thinking" height={102} />
-              <h2 className="center">Log out?</h2>
+              <h2 className="center">Sign out?</h2>
               <div className="stack">
-                <Button variant="danger" title="Log out" onClick={() => close(logout)} />
+                <Button variant="danger" title="Sign out" onClick={() => close(logout)} />
                 <Link title="Cancel" onClick={() => close()} />
               </div>
             </>
