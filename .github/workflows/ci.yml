@@ -55,10 +55,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Off until the server is ready: set the repository variable DEPLOY_ENABLED to "true".
   deploy:
     needs: image
-    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:

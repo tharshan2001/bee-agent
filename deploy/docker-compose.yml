@@ -4,7 +4,7 @@ name: ebee-shop
 
 services:
   shop:
-    image: ghcr.io/tharshan2001/bee-agent:latest
+    image: ghcr.io/tharshan2001/bee-portal:latest
     restart: unless-stopped
     environment:
       API_URL: http://app:8085
