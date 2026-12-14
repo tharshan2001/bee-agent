@@ -1,5 +1,5 @@
 /**
- * Push messages to an agent's phone, sent by the server through Firebase. The Firebase settings are
+ * Push messages to an agent's or a customer's phone, sent by the server through Firebase. The Firebase settings are
  * public values, read when the app is built. Without them nothing about notifications is shown.
  */
 import { getApps, initializeApp } from 'firebase/app';
@@ -31,25 +31,28 @@ async function messaging() {
   return { sdk, instance: sdk.getMessaging(getApps()[0] ?? initializeApp(config)) };
 }
 
-/** Tells the server this phone is the signed-in agent's. */
-async function register() {
+export const AGENT_DEVICE = '/agents/me/device-token';
+export const SHOP_DEVICE = '/shop/me/device-token';
+
+/** Tells the server this phone is the signed-in person's. */
+async function register(path: string) {
   const { sdk, instance } = await messaging();
   const token = await sdk.getToken(instance, {
     vapidKey, serviceWorkerRegistration: await navigator.serviceWorker.ready,
   });
-  await api.post('/agents/me/device-token', { fcmToken: token });
+  await api.post(path, { fcmToken: token });
 }
 
-/** From a tap, as the browser asks the agent. False when they say no. */
-export async function enablePush() {
+/** From a tap, as the browser asks. False when they say no. */
+export async function enablePush(path = AGENT_DEVICE) {
   if (await Notification.requestPermission() !== 'granted') return false;
-  await register();
+  await register(path);
   return true;
 }
 
-/** On opening, for an agent who already said yes: the token can change, and signing out clears it. */
-export function refreshPush() {
-  if (pushState() === 'on') register().catch(() => {});
+/** On opening, for someone who already said yes: the token can change, and signing out clears it. */
+export function refreshPush(path = AGENT_DEVICE) {
+  if (pushState() === 'on') register(path).catch(() => {});
 }
 
 /** Signed out: this phone stops receiving, even if the server was not reached. */

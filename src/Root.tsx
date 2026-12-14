@@ -5,12 +5,15 @@ import { useAuth } from './stores/auth';
 import { useAgent } from './stores/agent';
 import { useCustomer } from './stores/customer';
 import { store } from './lib/util';
-import { refreshPush } from './lib/push';
+import { refreshPush, SHOP_DEVICE } from './lib/push';
+import api, { getToken } from './lib/api';
+import { changed, listen } from './lib/live';
 import { hideToast, useToasts } from './stores/toast';
 import { back, popToTabs, push, resetNav, setTab, useNav, type Entry, type Route, type Tab } from './nav/nav';
 import Layer from './nav/layer';
 import { FocusContext, slides } from './nav/context';
 import Logo from './ui/Logo';
+import Prompts from './ui/Prompts';
 import { CartScreen, ProductScreen, SharedProduct, Shop } from './screens/shop';
 
 // The shop is all a visitor needs at first. The other screens come when the phone is idle, or when asked for.
@@ -169,6 +172,20 @@ function Stack({ items, screenFor }: { items: TabItem[]; screenFor: (route: Rout
   );
 }
 
+/** What each side shows the live channel. Asking for the agent's record first renews an old token. */
+const agentPass = async () => {
+  await api.get('/agents/me');
+  return { Authorization: `Bearer ${getToken()}` };
+};
+const customerPass = async () => {
+  try {
+    return { 'Shop-Ticket': (await api.post('/shop/live-ticket')).data.data as string };
+  } catch (err) {
+    if ((err as { response?: { status?: number } }).response?.status === 401) useCustomer.getState().forget();
+    throw err;
+  }
+};
+
 /** Set once an agent has been signed in here: signed out, this phone opens on their sign-in. */
 const AGENT_PHONE = 'ebee-agent-phone';
 
@@ -180,7 +197,7 @@ function Agent({ userId }: { userId: string }) {
     refreshPush();
     // From the service worker: a message arrived, or one was tapped.
     const told = ({ data }: MessageEvent) => {
-      if (data?.type === 'push') agent.refreshUnread();
+      if (data?.type === 'push') { agent.refreshUnread(); changed(); }
       if (data?.type !== 'open') return;
       const order = /^\/order\/([\w-]+)$/.exec(data.url)?.[1];
       if (order) push('order', { id: order });
@@ -188,6 +205,8 @@ function Agent({ userId }: { userId: string }) {
     };
     navigator.serviceWorker?.addEventListener('message', told);
     navigator.serviceWorker?.startMessages();
+    const unlisten = listen(agentPass, ['/user/queue/alerts', '/user/queue/orders'],
+      () => { agent.refreshUnread(); changed(); });
     const seen = () => {
       if (document.visibilityState !== 'visible') return;
       agent.refreshCart();
@@ -199,6 +218,7 @@ function Agent({ userId }: { userId: string }) {
       document.removeEventListener('visibilitychange', seen);
       navigator.serviceWorker?.removeEventListener('message', told);
       clearInterval(poll);
+      unlisten();
     };
   }, [userId]);
 
@@ -212,6 +232,23 @@ function Store() {
   // Without tabs, a cart address or a cart left open is the screen over the shop.
   useEffect(() => {
     if (!signedIn && useNav.getState().tab === 'cart') { setTab('shop'); push('cart'); }
+  }, [signedIn]);
+
+  // A customer's orders: live on screen, pushed to this phone, and opened when a message is tapped.
+  useEffect(() => {
+    if (!signedIn) return;
+    refreshPush(SHOP_DEVICE);
+    const unlisten = listen(customerPass, ['/user/queue/orders'], changed);
+    const told = ({ data }: MessageEvent) => {
+      const order = data?.type === 'open' && /^\/order\/([\w-]+)$/.exec(data.url)?.[1];
+      if (order) push('order', { id: order });
+    };
+    navigator.serviceWorker?.addEventListener('message', told);
+    navigator.serviceWorker?.startMessages();
+    return () => {
+      navigator.serviceWorker?.removeEventListener('message', told);
+      unlisten();
+    };
   }, [signedIn]);
 
   useEffect(() => {
@@ -266,6 +303,7 @@ export default function App() {
         : status === 'out' ? <Store />
           : mustChangePassword ? <Suspense fallback={blank}><Password first /></Suspense>
             : <Agent key={userId} userId={userId!} />}
+      {status !== 'loading' && !mustChangePassword && <Prompts />}
       <Toasts />
     </>
   );
