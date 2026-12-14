@@ -116,6 +116,10 @@ s { text-decoration: line-through; }
 .description { color: var(--soft); margin: 12px 0; white-space: pre-line; user-select: text; }
 .buy { display: flex; align-items: center; gap: 12px; }
 .buy .button { flex: 1; }
+.addsmall { position: relative; flex: none; width: 60px; align-self: stretch; min-height: 52px; display: grid; place-items: center; border-radius: var(--radius); background: var(--surface); }
+.incart { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; margin-top: 10px; padding: 0 14px; border-radius: var(--radius); background: var(--tint); font-weight: 500; font-size: 14px; }
+.line-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; text-align: left; }
+.line-open .price { display: block; }
 .stepper { flex: none; display: flex; align-items: center; background: var(--primary); border-radius: 24px; }
 .stepper button { width: 46px; height: 48px; display: grid; place-items: center; }
 .stepper button.dim svg { opacity: .4; }
@@ -213,7 +217,12 @@ h2.big { margin-bottom: 4px; }
 .tabbar button { height: 48px; min-width: 52px; border-radius: 24px; padding: 0 15px; display: flex; align-items: center; justify-content: center; color: var(--soft); transition: background-color .22s, padding .22s var(--ease), transform .12s; }
 .tabbar button span { font-family: var(--title); font-weight: 700; font-size: 14px; max-width: 0; opacity: 0; overflow: hidden; white-space: nowrap; transition: max-width .22s var(--ease), margin .22s var(--ease), opacity .16s; }
 .tabbar button[aria-selected='true'] { background: var(--primary); color: var(--ink); padding: 0 20px; }
+.tabbar button { position: relative; }
+.tabbar .badge, .addsmall .badge { position: absolute; top: 5px; right: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--primary); color: var(--ink); font: 700 11px/18px var(--title); }
+.addsmall .badge { top: -6px; right: -6px; }
 .tabbar button[aria-selected='true'] span { max-width: 90px; opacity: 1; margin-left: 8px; }
+/* The narrowest phones: five tabs still fit. */
+@media (max-width: 350px) { .tabbar button { min-width: 48px; padding: 0 11px; } .tabbar button[aria-selected='true'] { padding: 0 14px; } }
 
 /* Sheets, toasts, splash */
 .sheet-wrap { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; justify-content: flex-end; max-width: 480px; margin: 0 auto; }

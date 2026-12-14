@@ -1,6 +1,6 @@
 /** Signing in, a forgotten password, and setting or changing one. */
 import { useEffect, useState, type FormEvent } from 'react';
-import { IoChevronBack } from 'react-icons/io5';
+import { HiOutlineArrowLeft } from 'react-icons/hi2';
 import api from '../lib/api';
 import { haptics, messageOf } from '../lib/util';
 import { useAuth } from '../stores/auth';
@@ -55,7 +55,7 @@ export function Login() {
     <form className="screen form" onSubmit={submit} noValidate>
       <div className="backrow">
         <button type="button" className="back" onClick={back} aria-label="Back">
-          <IoChevronBack size={22} /><h1>Agents</h1>
+          <HiOutlineArrowLeft size={22} /><h1>Agents</h1>
         </button>
       </div>
       <div className="scroll content middle">
@@ -128,7 +128,7 @@ function Forgot({ onDone, onLeft }: { onDone: () => void; onLeft: () => void }) 
 
   return (
     <form className="screen form" onSubmit={submit} noValidate>
-      <div className="backrow"><button type="button" className="back" onClick={onDone} aria-label="Back"><IoChevronBack size={22} /><h1>Reset password</h1></button></div>
+      <div className="backrow"><button type="button" className="back" onClick={onDone} aria-label="Back"><HiOutlineArrowLeft size={22} /><h1>Reset password</h1></button></div>
       <div className="scroll content">
         <div className="segments" aria-label={`Step ${at} of 3`}>
           {[1, 2, 3].map((i) => <span key={i} className={i <= at ? 'done' : ''} />)}

@@ -1,6 +1,6 @@
 /** The agent's orders, and one of them. */
 import { useEffect, useRef, useState } from 'react';
-import { IoCloseCircle, IoCubeOutline, IoSearch } from 'react-icons/io5';
+import { HiOutlineCube, HiOutlineMagnifyingGlass, HiXCircle } from 'react-icons/hi2';
 import { fetchOrder, fetchOrders, fetchPhotos } from '../lib/data';
 import { formatDateTime, lkr, shortDate, stageOf } from '../lib/format';
 import { useHeight, useHideOnScroll, useLoad } from '../hooks';
@@ -37,7 +37,7 @@ export function Orders() {
         <div ref={list} className="pad">
           {found.slice(0, shown).map((o) => (
             <button key={o.id} className="order" onClick={() => push('order', { id: o.id })}>
-              <span className="order-icon"><IoCubeOutline size={22} /></span>
+              <span className="order-icon"><HiOutlineCube size={22} /></span>
               <span className="grow">
                 <Status stage={stageOf(o)} />
                 <span className="order-name">{o.customerName || 'Walk-in'}</span>
@@ -54,10 +54,10 @@ export function Orders() {
         {data.length > 0 && (
           <div className="pad">
             <div className="search">
-              <IoSearch size={20} />
+              <HiOutlineMagnifyingGlass size={20} />
               <input type="search" enterKeyHint="search" value={search} onChange={(e) => { setSearch(e.target.value); setShown(STEP); }}
                 placeholder="Name, phone or order number" aria-label="Search orders" />
-              {search && <button onClick={() => setSearch('')} aria-label="Clear search"><IoCloseCircle size={20} /></button>}
+              {search && <button onClick={() => setSearch('')} aria-label="Clear search"><HiXCircle size={20} /></button>}
             </div>
           </div>
         )}

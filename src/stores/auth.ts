@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import api, { isSessionRejected, onSessionExpired, refresh, setToken, type Session } from '../lib/api';
 import { store } from '../lib/util';
+import { disablePush } from '../lib/push';
 
 /** Who was signed in, so the app can open without a connection. No token is kept here. */
 interface Saved { userId: string; mustChangePassword: boolean }
@@ -57,6 +58,7 @@ export const useAuth = create<Auth>((set, get) => {
     },
 
     async logout() {
+      await disablePush();
       try { await api.post('/auth/logout'); } catch { /* signed out here either way */ }
       out();
     },

@@ -1,6 +1,6 @@
 /** The small pieces screens are made of. */
 import { useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import { IoEyeOffOutline, IoEyeOutline } from 'react-icons/io5';
+import { HiOutlineEye, HiOutlineEyeSlash } from 'react-icons/hi2';
 import type { IconType } from 'react-icons';
 import Mascot, { type Mood } from './Mascot';
 
@@ -49,7 +49,7 @@ export function Field({ label, error, password, onValue, onRevealChange, ...inpu
         {password && (
           <button type="button" className="eye" aria-label={revealed ? 'Hide password' : 'Show password'}
             onClick={() => { setRevealed(!revealed); onRevealChange?.(!revealed); }}>
-            {revealed ? <IoEyeOffOutline size={20} /> : <IoEyeOutline size={20} />}
+            {revealed ? <HiOutlineEyeSlash size={20} /> : <HiOutlineEye size={20} />}
           </button>
         )}
       </div>
