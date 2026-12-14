@@ -1,9 +1,10 @@
-/** Every address is the one app; its own navigation reads the path. The shop's first page is drawn here. */
+/** Every address is the one app; its own navigation reads the path. The shop and product pages are drawn here. */
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import ClientApp from '../../ClientApp';
 import type { Product } from '../../lib/data';
-import { lkr, priceOf } from '../../lib/format';
 import type { Seed } from '../../lib/seed';
+import { describe, HOME_DESCRIPTION, HOME_TITLE, productData, shopData, SITE_NAME } from '../../lib/site';
 
 /** A saved copy is served at once and refreshed behind it, at most this often. */
 export const revalidate = 60;
@@ -11,10 +12,74 @@ export const generateStaticParams = () => [{ slug: [] }];
 
 const API_URL = process.env.API_URL || 'http://localhost:8085';
 
+/** The app's own screens besides the shop and products. Anyone's, but nothing for a search result. */
+const SCREENS = new Set([
+  'agent', 'agentSignIn', 'signin', 'cart', 'details', 'code', 'placed', 'address', 'orders', 'earnings', 'profile',
+  'customers', 'newCustomer', 'review', 'payouts', 'alerts', 'password',
+]);
+
+type Params = { params: Promise<{ slug?: string[] }> };
+
+class Answered extends Error {
+  constructor(path: string, readonly status: number) { super(`${path}: ${status}`); }
+}
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API_URL}/api${path}`, { next: { revalidate }, signal: AbortSignal.timeout(5000) });
-  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  if (!res.ok) throw new Answered(path, res.status);
   return (await res.json()).data as T;
+}
+
+/** The product at this address; null while the server cannot be asked; a "not found" page if there is none. */
+async function product(id: string): Promise<Product | null> {
+  if (!/^[\w-]+$/.test(id)) notFound();
+  let found: Product;
+  try {
+    found = await get<Product>(`/products/${id}`);
+  } catch (err) {
+    if (err instanceof Answered && (err.status === 404 || err.status === 400)) notFound();
+    return null;
+  }
+  if (found.notForSelling || found.isActive === false) notFound();
+  return found;
+}
+
+/** What is at an address: the shop, one product, or one of the app's own screens. */
+async function read({ params }: Params) {
+  const [first, second, ...rest] = (await params).slug ?? [];
+  if (!first) return { home: true };
+  if (rest.length === 0) {
+    if (first === 'product' && second) return { product: await product(second) };
+    if (first === 'order' && second) return {};
+    if (!second && SCREENS.has(first)) return {};
+  }
+  notFound();
+}
+
+export async function generateMetadata(props: Params): Promise<Metadata> {
+  const page = await read(props);
+  if (page.home) {
+    return {
+      title: { absolute: HOME_TITLE },
+      description: HOME_DESCRIPTION,
+      alternates: { canonical: '/' },
+      openGraph: { title: HOME_TITLE, description: HOME_DESCRIPTION, url: '/', siteName: SITE_NAME, type: 'website', locale: 'en_LK', images: '/icon-512.png' },
+    };
+  }
+  // A product the server could not be asked about says nothing, so an outage does not drop it from search.
+  if (page.product === null) return {};
+  if (!page.product) return { robots: { index: false, follow: true } };
+  const { name, imageUrls } = page.product;
+  const description = describe(page.product);
+  const url = `/product/${page.product.id}`;
+  const images = imageUrls?.slice(0, 1);
+  return {
+    title: name,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title: name, description, url, siteName: SITE_NAME, type: 'website', locale: 'en_LK', images },
+    twitter: { card: 'summary_large_image', title: name, description, images },
+  };
 }
 
 /** Without the server the app still opens, and asks for the products itself. */
@@ -35,27 +100,15 @@ async function catalogue(): Promise<Seed> {
   }
 }
 
-/** A shared product link shows its name, price and picture in the chat it is sent to. */
-export async function generateMetadata({ params }: { params: Promise<{ slug?: string[] }> }): Promise<Metadata> {
-  const [first, id = ''] = (await params).slug ?? [];
-  if (first !== 'product' || !/^[\w-]+$/.test(id)) return {};
-  try {
-    const product = await get<Product>(`/products/${id}`);
-    if (product.notForSelling || product.isActive === false) return {};
-    const title = product.name;
-    const description = `${lkr(priceOf(product))} · eBee.lk`;
-    return {
-      // Pictures with a relative address are completed with the shop's public one.
-      metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
-      title: `${title} · eBee.lk`,
-      description,
-      openGraph: { title, description, siteName: 'eBee.lk', type: 'website', images: product.imageUrls?.slice(0, 1) },
-    };
-  } catch {
-    return {};
-  }
-}
-
-export default async function Page() {
-  return <ClientApp seed={await catalogue()} />;
+export default async function Page(props: Params) {
+  const page = await read(props);
+  const data = page.home ? shopData : page.product ? productData(page.product) : null;
+  return (
+    <>
+      {data && (
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, '\\u003c') }} />
+      )}
+      <ClientApp seed={await catalogue()} product={page.product ?? undefined} />
+    </>
+  );
 }

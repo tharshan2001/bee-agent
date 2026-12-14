@@ -2,11 +2,12 @@
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ComponentType } from 'react';
 import { seed, type Seed } from './lib/seed';
-import Shell from './Shell';
+import Shell, { ProductShell } from './Shell';
+import type { Product } from './lib/data';
 import Logo from './ui/Logo';
 
 /** Shows the server's picture of the shop until the app itself, which only runs in a browser, is here. */
-export default function ClientApp({ seed: initial }: { seed: Seed }) {
+export default function ClientApp({ seed: initial, product }: { seed: Seed; product?: Product }) {
   const path = usePathname();
   const [App, setApp] = useState<ComponentType | null>(null);
 
@@ -20,7 +21,8 @@ export default function ClientApp({ seed: initial }: { seed: Seed }) {
   return (
     <>
       {path === '/' && <Shell {...initial} />}
-      <div className={`splash${path === '/' ? ' agents-only' : ''}`}><Logo height={64} /></div>
+      {product && <ProductShell product={product} />}
+      <div className={`splash${path === '/' || product ? ' agents-only' : ''}`}><Logo height={64} /></div>
     </>
   );
 }
