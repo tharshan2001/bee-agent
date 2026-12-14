@@ -9,7 +9,7 @@ const API_URL = process.env.API_URL || 'http://localhost:8085';
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Made when asked for: the products are not there while the app is being built. The answers are kept an hour.
   await connection();
-  const pages: MetadataRoute.Sitemap = [{ url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 }];
+  const pages: MetadataRoute.Sitemap = [{ url: `${SITE_URL}/`, changeFrequency: 'daily', priority: 1 }, { url: `${SITE_URL}/agent`, changeFrequency: 'monthly', priority: 0.5 }];
   for (let page = 0; page < 100; page++) {
     const res = await fetch(`${API_URL}/api/products/shop?page=${page}&size=200`, {
       next: { revalidate: 3600 }, signal: AbortSignal.timeout(15000),
