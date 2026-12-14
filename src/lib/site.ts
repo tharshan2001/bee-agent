@@ -1,5 +1,5 @@
 /** What search engines and link previews are told about the shop. */
-import { lkr, priceOf } from './format';
+import { descriptionOf, lkr, priceOf, titleOf } from './format';
 import type { Product } from './data';
 
 export const SITE_URL = (process.env.SITE_URL || 'https://buy.ebee.lk').replace(/\/$/, '');
@@ -11,10 +11,10 @@ export const AGENT_DESCRIPTION = 'Sign in to order for your customers, follow th
 
 /** The product's own words when it has some, otherwise what a buyer needs to know. */
 export function describe(product: Product) {
-  const own = product.description?.replace(/\s+/g, ' ').trim();
+  const own = descriptionOf(product).replace(/\s+/g, ' ').trim();
   const text = own && own.toLowerCase() !== product.name.trim().toLowerCase()
     ? own
-    : `${product.name} for ${lkr(priceOf(product))}. Cash on delivery in the North and East of Sri Lanka.`;
+    : `${titleOf(product)} for ${lkr(priceOf(product))}. Cash on delivery in the North and East of Sri Lanka.`;
   return text.length > 160 ? `${text.slice(0, 157).trimEnd()}…` : text;
 }
 
@@ -24,9 +24,8 @@ export function productData(product: Product) {
     {
       '@context': 'https://schema.org',
       '@type': 'Product',
-      name: product.name,
+      name: titleOf(product),
       description: describe(product),
-      sku: product.itemCode,
       image: product.imageUrls?.map((src) => new URL(src, SITE_URL).href),
       category: product.category,
       brand: product.brand ? { '@type': 'Brand', name: product.brand } : undefined,
@@ -43,7 +42,7 @@ export function productData(product: Product) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: SITE_NAME, item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: product.name, item: url },
+        { '@type': 'ListItem', position: 2, name: titleOf(product), item: url },
       ],
     },
   ];

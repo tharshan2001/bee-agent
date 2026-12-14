@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { HiOutlinePhone, HiOutlinePlus } from 'react-icons/hi2';
 import { createCustomer, fetchCustomers, placeOrder, previewOrder, type Customer, type Payment, type Preview } from '../lib/data';
-import { lkr } from '../lib/format';
+import { lkr, titleOf } from '../lib/format';
 import { haptics, messageOf } from '../lib/util';
 import { useAgent } from '../stores/agent';
 import { toast } from '../stores/toast';
@@ -186,7 +186,7 @@ export function Review() {
         <p className="muted">{[customer.phoneNumber, customer.address?.city].filter(Boolean).join(' · ')}</p>
       </div>
       <div className="panel">
-        {products.map((p) => <p key={p.id}>{p.name} × {cart[p.id]}</p>)}
+        {products.map((p) => <p key={p.id}>{titleOf(p)} × {cart[p.id]}</p>)}
         <div className="total plain">
           <span className="muted">Total</span><strong className="amount">{preview ? lkr(preview.total) : '…'}</strong>
         </div>

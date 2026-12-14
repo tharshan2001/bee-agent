@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import ClientApp from '../../ClientApp';
 import type { Product } from '../../lib/data';
+import { titleOf } from '../../lib/format';
 import type { Seed } from '../../lib/seed';
 import { AGENT_DESCRIPTION, AGENT_TITLE, describe, HOME_DESCRIPTION, HOME_TITLE, productData, shopData, SITE_NAME } from '../../lib/site';
 
@@ -78,7 +79,8 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
   // A product the server could not be asked about says nothing, so an outage does not drop it from search.
   if (page.product === null) return {};
   if (!page.product) return { robots: { index: false, follow: true } };
-  const { name, imageUrls } = page.product;
+  const { imageUrls } = page.product;
+  const name = titleOf(page.product);
   const description = describe(page.product);
   const url = `/product/${page.product.id}`;
   const images = imageUrls?.slice(0, 1);
