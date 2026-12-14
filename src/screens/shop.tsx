@@ -259,19 +259,19 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
   );
 }
 
-export function CartScreen({ stacked }: { stacked?: boolean } = {}) {
+export function CartScreen() {
   const { products, cart, count, total, setQty, customer } = useAgent();
   const [removed, setRemoved] = useState<Product | null>(null);
   const pick = () => push('customers', { picking: true });
 
   return (
-    <Screen back={stacked ? 'Cart' : undefined} footer={count === 0 ? null : !customer ? <Button title="Choose customer" onClick={pick} /> : (
+    <Screen footer={count === 0 ? null : !customer ? <Button title="Choose customer" onClick={pick} /> : (
       <>
         <Button title={`Order for ${customer.firstName}`} onClick={() => push('review')} />
         <Link title="Change customer" onClick={pick} />
       </>
     )}>
-      {!stacked && <h1 className="big">Cart</h1>}
+      <h1 className="big">Cart</h1>
       {count === 0 && <Notice mood="sleepy" sub="Your cart is empty." />}
       {products.map((p) => (
         <div key={p.id} className="line">

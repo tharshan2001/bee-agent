@@ -9,8 +9,6 @@ export interface Routes {
   product: { product: Product; from?: Rect };
   /** A product opened from a shared link: only its id is known. */
   item: { id: string };
-  /** The cart opened over another screen. */
-  cart: undefined;
   customers: { picking: boolean };
   newCustomer: { picking: boolean };
   review: undefined;

@@ -16,8 +16,7 @@ interface Agent {
   version: number;
   customer: Customer | null;
   unread: number;
-  /** `staff` also follows the alerts, which a visitor to the shop has none of. */
-  open: (userId: string, staff?: boolean) => void;
+  open: (userId: string) => void;
   setQty: (product: Product, qty: number) => void;
   setCustomer: (customer: Customer | null) => void;
   clearCart: () => void;
@@ -53,11 +52,11 @@ export const useAgent = create<Agent>((set, get) => {
     customer: null,
     unread: 0,
 
-    open(userId, staff = true) {
+    open(userId) {
       key = `agent-basket-${userId}`;
       set({ ...derive(store.get<Basket>(key) ?? {}), customer: null, unread: 0 });
       get().refreshCart();
-      if (staff) get().refreshUnread();
+      get().refreshUnread();
     },
 
     setQty(product, qty) {

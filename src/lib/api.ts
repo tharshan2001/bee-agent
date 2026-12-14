@@ -1,7 +1,7 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from 'axios';
 
 /** Always the app's own address, so the refresh cookie travels with it. */
-export const BASE = '/api';
+const BASE = '/api';
 
 const api = axios.create({ baseURL: BASE, timeout: 15000, withCredentials: true });
 

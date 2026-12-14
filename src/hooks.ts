@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchCategories, fetchProductPage, type Product } from './lib/data';
-import { seed } from './lib/seed';
 import { useLive } from './lib/live';
 import { messageOf, store } from './lib/util';
 import { useFocused } from './nav/context';
@@ -88,10 +87,9 @@ interface Ahead { from: number; mine: number; done: boolean; result: Promise<Fet
 /** The catalogue for one chip and search, loaded a page at a time as it is scrolled. */
 export function useProducts({ category, offers, search }: Filter, version: number) {
   const plain = !category && !offers && !search;
-  // The whole catalogue starts from what the page arrived with, and is brought up to date behind it.
-  const [products, setProducts] = useState<Product[]>(() => (plain ? seed.products : []));
+  const [products, setProducts] = useState<Product[]>([]);
   const [hasMore, setHasMore] = useState(false);
-  const [loading, setLoading] = useState(() => !plain || seed.products.length === 0);
+  const [loading, setLoading] = useState(true);
   const [more, setMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
@@ -143,7 +141,6 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
         return [...prev, ...result.products.filter((p) => !seen.has(p.id))];
       });
       if (from === 0 && plain) {
-        seed.products = result.products;
         store.set('agent-products', result.products);
       }
     } catch (err) {
@@ -164,11 +161,11 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
     ahead.current = null;
     // A new choice empties the list before the next one is asked for.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setProducts(plain ? seed.products : []);
+    setProducts([]);
     setHasMore(false);
     setStale(false);
     setError(null);
-    setLoading(!plain || seed.products.length === 0);
+    setLoading(true);
     setMore(false);
     // Waits for a pause in typing before asking.
     const timer = setTimeout(() => load(0, mine), search ? 300 : 0);
@@ -187,8 +184,8 @@ export function useProducts({ category, offers, search }: Filter, version: numbe
 
 /** The names for the chips: categories with something to sell, and whether anything is on offer. */
 export function useCategories(version: number) {
-  const [categories, setCategories] = useState<string[]>(() => (seed.categories.length ? seed.categories : store.get<string[]>('agent-categories') ?? []));
-  const [hasOffers, setHasOffers] = useState(() => seed.hasOffers);
+  const [categories, setCategories] = useState<string[]>(() => store.get<string[]>('agent-categories') ?? []);
+  const [hasOffers, setHasOffers] = useState(false);
 
   useEffect(() => {
     fetchCategories().then((all) => {
