@@ -1,11 +1,7 @@
-# eBee.lk
+# eBee Agents
 
-The public shop and the agents' app in one. Visitors order with a code sent to their phone and then follow their
-orders; agents sign in from the person icon (or at `/agent`) to order for customers and follow their earnings.
-It installs to the home screen.
-
-Built with Next.js. The server sends the shop's first page already drawn (refreshed at most once a minute), and the
-app takes over in the browser, where its own navigation reads the address.
+The app for eBee's sales agents, at agent.ebee.lk. Agents order for their customers, follow the orders and see their
+commission and payouts. It installs to the home screen. The public shop is its own app, `bee-store`.
 
 ```bash
 npm install
@@ -20,4 +16,4 @@ to the backend at `API_URL` from that **same address**: the sign-in cookies depe
 app is **built**.
 
 The backend also has to allow the app's address, or it refuses sign-in with "Invalid CORS request": add it to
-`APP_CORS_ALLOWED_ORIGINS` on the server. Customer codes need the backend's SMS settings (`DIALOG_SMS_*`).
+`APP_CORS_ALLOWED_ORIGINS` on the server.

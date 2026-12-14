@@ -17,7 +17,7 @@ const RULE = '8 or more, with upper, lower, number and symbol';
 const strong = (password: string) => password.length >= 8
   && /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).+$/.test(password);
 
-/** Staff sign-in for agents, a screen over the public shop. */
+/** Staff sign-in for agents: the first screen when signed out. */
 export function Login() {
   const login = useAuth((s) => s.login);
   const [forgot, setForgot] = useState(false);
@@ -53,11 +53,7 @@ export function Login() {
 
   return (
     <form className="screen form" onSubmit={submit} noValidate>
-      <div className="backrow">
-        <button type="button" className="back" onClick={back} aria-label="Back">
-          <HiOutlineArrowLeft size={22} /><h1>Agents</h1>
-        </button>
-      </div>
+      <div className="backrow"><div className="back"><h1>Agents</h1></div></div>
       <div className="scroll content middle">
         {/* Eyelids down while a hidden password is being typed. */}
         <Mascot mood="calm" height={170} eyesClosed={typing && !shown} />

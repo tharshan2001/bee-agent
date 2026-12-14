@@ -1,19 +1,18 @@
 /** The catalogue, one product, and the cart. */
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { IoLogoWhatsapp } from 'react-icons/io5';
-import { HiOutlineArrowPath, HiOutlineArrowUturnLeft, HiOutlineBell, HiOutlineCheck, HiOutlineMagnifyingGlass, HiOutlineShoppingCart, HiOutlineUser, HiXCircle } from 'react-icons/hi2';
+import { HiOutlineArrowPath, HiOutlineArrowUturnLeft, HiOutlineBell, HiOutlineCheck, HiOutlineMagnifyingGlass, HiOutlineShoppingCart, HiXCircle } from 'react-icons/hi2';
 import type { Product } from '../lib/data';
 import { lkr, percentOff, descriptionOf, priceOf, stockOf, titleOf } from '../lib/format';
 import { reducedMotion } from '../lib/util';
 import { shortName, useCategories, useHeight, useHideOnScroll, useLoad, useProducts } from '../hooks';
 import { useAgent } from '../stores/agent';
-import { useAuth } from '../stores/auth';
-import { useCustomer } from '../stores/customer';
-import { back, popToTabs, push, setTab, useNav, type Routes } from '../nav/nav';
+import { popToTabs, push, setTab, type Routes } from '../nav/nav';
 import { DURATION, EASE, LayerContext, useFocused } from '../nav/context';
 import Screen, { Scroller, Waiting } from '../ui/Screen';
 import { fetchProduct } from '../lib/data';
 import { toast } from '../stores/toast';
+import { SHOP_URL } from '../lib/links';
 import Gallery from '../ui/Gallery';
 import Logo from '../ui/Logo';
 import Mascot from '../ui/Mascot';
@@ -36,7 +35,6 @@ const Card = memo(function Card({ product, qty, first }: { product: Product; qty
   const stock = stockOf(product);
   const off = percentOff(product);
   const title = titleOf(product);
-  const staff = useAuth((s) => s.status === 'in');
 
   return (
     <div className="card">
@@ -61,21 +59,14 @@ const Card = memo(function Card({ product, qty, first }: { product: Product; qty
       </div>
       <p className="price"><Price product={product} /></p>
       <p className="name">{title}</p>
-      {staff && <p className="code">{product.itemCode}</p>}
+      <p className="code">{product.itemCode}</p>
       {stock === 0 ? <p className="low">Out of stock</p>
         : stock !== undefined && stock < 10 ? <p className="low">Only {stock} left</p> : null}
     </div>
   );
 });
 
-/** Signed in, the cart is a tab; a visitor's opens over the shop. */
-function openCart() {
-  if (useAuth.getState().status === 'in' || useCustomer.getState().me) return popToTabs(() => setTab('cart'));
-  // Came from the cart: go back to it rather than opening a second one.
-  const open = useNav.getState().stack.filter((e) => !e.leaving);
-  if (open[open.length - 2]?.route.name === 'cart') back();
-  else push('cart');
-}
+const openCart = () => popToTabs(() => setTab('cart'));
 
 /** A product someone was sent the link to. */
 export function SharedProduct({ id }: Routes['item']) {
@@ -108,8 +99,6 @@ export function Shop() {
   const version = useAgent((s) => s.version);
   const unread = useAgent((s) => s.unread);
   const cart = useAgent((s) => s.cart);
-  const staff = useAuth((s) => s.status === 'in');
-  const customer = useCustomer((s) => !!s.me);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState(ALL);
   const [headerRef, headerHeight] = useHeight();
@@ -151,16 +140,10 @@ export function Shop() {
         <div className="pad">
           <div className="head">
             <Logo />
-            {staff ? (
-              <button className="bell" onClick={() => push('alerts')} aria-label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}>
-                <HiOutlineBell size={22} />
-                {unread > 0 && <span className="dot" />}
-              </button>
-            ) : !customer && (
-              <button className="bell" onClick={() => push('signin')} aria-label="Sign in">
-                <HiOutlineUser size={22} />
-              </button>
-            )}
+            <button className="bell" onClick={() => push('alerts')} aria-label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}>
+              <HiOutlineBell size={22} />
+              {unread > 0 && <span className="dot" />}
+            </button>
           </div>
           {stale && <p className="stale">Offline. Prices and stock may be out of date.</p>}
           <div className="search">
@@ -223,9 +206,9 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
   }, [leaving]);
 
   const stock = stockOf(product);
-  const staff = useAuth((s) => s.status === 'in');
+  // Customers are sent to the public shop, not to this app.
   const share = () => window.open(
-    `https://wa.me/?text=${encodeURIComponent(`${titleOf(product)}\n${lkr(priceOf(product))}\n${location.origin}/product/${product.id}`)}`,
+    `https://wa.me/?text=${encodeURIComponent(`${titleOf(product)}\n${lkr(priceOf(product))}\n${SHOP_URL}/product/${product.id}`)}`,
     '_blank', 'noopener',
   );
   const count = useAgent((s) => s.count);
@@ -236,8 +219,7 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
   };
   const buy = () => {
     if (!qty) setQty(product, 1);
-    if (!staff) push('details');
-    else if (customer) push('review');
+    if (customer) push('review');
     else push('customers', { picking: true });
   };
 
@@ -259,7 +241,7 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
         <div className="rest">
           <h2 className="product-name">{titleOf(product)}</h2>
           <p className="product-price"><Price product={product} /></p>
-          {staff && <p className="itemcode">Item code <b>{product.itemCode}</b></p>}
+          <p className="itemcode">Item code <b>{product.itemCode}</b></p>
           {stock !== undefined && <p className="muted">{stock === 0 ? 'Out of stock' : `${stock} in stock`}</p>}
           {stock === 0 && <Mascot mood="surprised" height={92} />}
           {qty > 0 && (
@@ -281,11 +263,9 @@ export function CartScreen({ stacked }: { stacked?: boolean } = {}) {
   const { products, cart, count, total, setQty, customer } = useAgent();
   const [removed, setRemoved] = useState<Product | null>(null);
   const pick = () => push('customers', { picking: true });
-  const staff = useAuth((s) => s.status === 'in');
 
   return (
-    <Screen back={stacked ? 'Cart' : undefined} footer={count === 0 ? null : !staff ? <Button title="Place order" onClick={() => push('details')} />
-      : !customer ? <Button title="Choose customer" onClick={pick} /> : (
+    <Screen back={stacked ? 'Cart' : undefined} footer={count === 0 ? null : !customer ? <Button title="Choose customer" onClick={pick} /> : (
       <>
         <Button title={`Order for ${customer.firstName}`} onClick={() => push('review')} />
         <Link title="Change customer" onClick={pick} />
@@ -299,7 +279,7 @@ export function CartScreen({ stacked }: { stacked?: boolean } = {}) {
             <ProductImage product={p} size={56} />
             <span className="grow">
               <span className="line-name">{titleOf(p)}</span>
-              {staff && <span className="code">{p.itemCode}</span>}
+              <span className="code">{p.itemCode}</span>
               <span className="price">{lkr(priceOf(p) * cart[p.id])}</span>
             </span>
           </button>

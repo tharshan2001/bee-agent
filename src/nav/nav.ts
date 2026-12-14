@@ -9,7 +9,7 @@ export interface Routes {
   product: { product: Product; from?: Rect };
   /** A product opened from a shared link: only its id is known. */
   item: { id: string };
-  /** A visitor has no tabs: their cart opens over the shop. */
+  /** The cart opened over another screen. */
   cart: undefined;
   customers: { picking: boolean };
   newCustomer: { picking: boolean };
@@ -19,13 +19,6 @@ export interface Routes {
   payouts: undefined;
   alerts: undefined;
   password: undefined;
-  /** The public shop: a visitor's way to an order, and a customer's pages. */
-  details: undefined;
-  /** `checkout`: the number is being checked on the way to an order, which carries on after it. */
-  code: { phone: string; checkout?: boolean };
-  signin: undefined;
-  agentSignIn: undefined;
-  address: undefined;
 }
 export type Name = keyof Routes;
 export type Route = { [N in Name]: { name: N; params: Routes[N] } }[Name];
@@ -35,8 +28,7 @@ interface State { idx: number; tab: Tab; route?: Route }
 const TAB_PATHS: Record<Tab, string> = { shop: '/', cart: '/cart', orders: '/orders', earnings: '/earnings', profile: '/profile' };
 const pathOf = (route: Route) => (route.name === 'order' ? `/order/${route.params.id}`
   : route.name === 'product' ? `/product/${route.params.product.id}`
-    : route.name === 'item' ? `/product/${route.params.id}`
-      : route.name === 'agentSignIn' ? '/agent' : `/${route.name}`);
+    : route.name === 'item' ? `/product/${route.params.id}` : `/${route.name}`);
 
 let nextKey = 1;
 const entry = (idx: number, route: Route, animate = true): Entry => ({ key: nextKey++, idx, route, animate });
@@ -53,10 +45,9 @@ function initial(): { tab: Tab; stack: Entry[] } {
   const item = /^\/product\/([\w-]+)$/.exec(path)?.[1];
   const route: Route | undefined = order ? { name: 'order', params: { id: order } }
     : item ? { name: 'item', params: { id: item } }
-    : path === '/agent' ? { name: 'agentSignIn', params: undefined }
-      : ['/alerts', '/payouts', '/signin'].includes(path)
-        ? { name: path.slice(1) as 'alerts', params: undefined } : undefined;
-  history.replaceState({ idx: 0, tab, route } satisfies State, '', path);
+    : path === '/alerts' || path === '/payouts' ? { name: path.slice(1) as 'alerts', params: undefined } : undefined;
+  // /agent is where agents used to sign in.
+  history.replaceState({ idx: 0, tab, route } satisfies State, '', path === '/agent' ? '/' : path);
   return { tab, stack: route ? [entry(0, route, false)] : [] };
 }
 

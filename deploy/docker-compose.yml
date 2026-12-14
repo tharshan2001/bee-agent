@@ -1,14 +1,13 @@
-# The shop, beside the server. It joins the network the server's compose project made, where nginx
-# finds it as "shop" and it finds the API as "app".
-name: ebee-shop
+# The agents' app, beside the server. It joins the network the server's compose project made, where nginx
+# finds it as "agent" and it finds the API as "app".
+name: ebee-agent
 
 services:
-  shop:
+  agent:
     image: ghcr.io/tharshan2001/bee-portal:latest
     restart: unless-stopped
     environment:
       API_URL: http://app:8085
-      SITE_URL: https://buy.ebee.lk
     networks: [ebee]
 
 networks:

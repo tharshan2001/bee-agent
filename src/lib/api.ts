@@ -43,8 +43,7 @@ export function refresh(): Promise<Session> {
 
 const OPEN = ['/auth/login', '/auth/refresh', '/auth/forgot-password', '/auth/verify-otp', '/auth/reset-password'];
 
-/** The customer's side signs in with its own cookie and never with the staff token. */
-const isOpen = (url = '') => OPEN.includes(url) || url.startsWith('/shop/');
+const isOpen = (url = '') => OPEN.includes(url);
 
 api.interceptors.request.use((config) => {
   if (accessToken && !isOpen(config.url)) config.headers.Authorization = `Bearer ${accessToken}`;

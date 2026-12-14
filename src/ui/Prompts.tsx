@@ -1,10 +1,8 @@
 /** The bee asks for notifications, or offers the app: once a day each, until the answer is yes. */
 import { useEffect, useState } from 'react';
-import { AGENT_DEVICE, enablePush, pushState, SHOP_DEVICE } from '../lib/push';
+import { enablePush, pushState } from '../lib/push';
 import { install, useInstall } from '../pwa';
 import { useNav, type Entry } from '../nav/nav';
-import { useAuth } from '../stores/auth';
-import { useCustomer } from '../stores/customer';
 import { toast } from '../stores/toast';
 import { messageOf, store } from '../lib/util';
 import { Button, Sheet } from './controls';
@@ -24,8 +22,6 @@ const topOf = (stack: Entry[]) => stack.filter((e) => !e.leaving).slice(-1)[0]?.
 
 export default function Prompts() {
   const installable = useInstall();
-  const agent = useAuth((s) => s.status === 'in');
-  const customer = useCustomer((s) => !!s.me);
   const onShop = useNav((s) => s.tab === 'shop' && !topOf(s.stack));
   const onTabs = useNav((s) => !topOf(s.stack));
   // The one screen worth interrupting: an order has just been placed and there is news to come.
@@ -34,7 +30,7 @@ export default function Prompts() {
 
   useEffect(() => {
     if (asking || (askedThisVisit && !justOrdered)) return;
-    const notify = (agent || customer) && (onTabs || justOrdered) && pushState() === 'off' && !askedToday('notify');
+    const notify = (onTabs || justOrdered) && pushState() === 'off' && !askedToday('notify');
     const offer = onShop && !(installable === 'ios' && INSIDE_ANOTHER_APP) ? installable : null;
     const ask: Ask | null = notify ? 'notify' : offer && !askedToday(offer) ? offer : null;
     if (!ask) return;
@@ -44,17 +40,17 @@ export default function Prompts() {
       setAsking(ask);
     }, WAIT);
     return () => clearTimeout(timer);
-  }, [asking, agent, customer, onShop, onTabs, justOrdered, installable]);
+  }, [asking, onShop, onTabs, justOrdered, installable]);
 
   if (!asking) return null;
-  const title = asking === 'notify' ? 'Turn on notifications' : 'Install eBee.lk';
+  const title = asking === 'notify' ? 'Turn on notifications' : 'Install eBee Agents';
   const sub = asking === 'ios' ? 'Tap the Share button, then “Add to Home Screen”.'
     : asking === 'prompt' ? 'Add it to your home screen and order in one tap.'
-      : agent ? 'Hear about your orders and commissions as they change.' : 'Hear from us when your order is on the way.';
+      : 'Hear about your orders and commissions as they change.';
 
   const turnOn = () => {
     // Asked for at once: the browser only allows it straight from the tap.
-    enablePush(agent ? AGENT_DEVICE : SHOP_DEVICE)
+    enablePush()
       .then((on) => { if (on) toast.success('Notifications are on'); })
       .catch((err) => toast.error(messageOf(err, 'Could not turn on notifications')));
   };

@@ -1,4 +1,4 @@
-/** "Add to home screen", for agents and customers alike. Shows only where the app can still be installed. */
+/** "Add to home screen", Shows only where the app can still be installed. */
 import { useState } from 'react';
 import { HiOutlineDevicePhoneMobile } from 'react-icons/hi2';
 import { install, useInstall } from '../pwa';

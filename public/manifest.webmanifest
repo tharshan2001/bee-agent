@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "eBee.lk",
-  "short_name": "eBee.lk",
-  "description": "Order from eBee.lk, paid on delivery in the North and East.",
+  "name": "eBee Agents",
+  "short_name": "eBee Agents",
+  "description": "Order for your customers and follow your commission.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

@@ -1,5 +1,5 @@
 // Opens the app without a connection. The API is never cached here.
-const CACHE = 'ebee-app-1';
+const CACHE = 'ebee-agents-1';
 const keep = (request, response) => {
   if (response.ok) {
     const copy = response.clone();

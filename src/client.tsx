@@ -16,7 +16,7 @@ fit();
 // Without this, iPhones show no pressed state on touch.
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-// Answers at once for a visitor, so the shop is not replaced by the splash while nothing is being waited for.
+// Signed out answers at once; a saved sign-in is renewed behind the splash.
 useAuth.getState().start();
 
 export default Root;
