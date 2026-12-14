@@ -1,6 +1,6 @@
 /** "Add to home screen", for agents and customers alike. Shows only where the app can still be installed. */
 import { useState } from 'react';
-import { IoPhonePortraitOutline } from 'react-icons/io5';
+import { HiOutlineDevicePhoneMobile } from 'react-icons/hi2';
 import { install, useInstall } from '../pwa';
 import { Button, Row, Sheet } from './controls';
 
@@ -11,7 +11,7 @@ export default function InstallRow() {
   return (
     <>
       {installable && (
-        <Row left={<IoPhonePortraitOutline size={22} />} title="Add to home screen"
+        <Row left={<HiOutlineDevicePhoneMobile size={22} />} title="Add to home screen"
           onClick={() => (installable === 'prompt' ? install() : setShowSteps(true))} />
       )}
       {showSteps && (

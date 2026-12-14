@@ -1,19 +1,17 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react';
-import {
-  IoAlertCircleOutline, IoCard, IoCardOutline, IoCheckmarkCircleOutline, IoInformationCircleOutline, IoPerson,
-  IoPersonOutline, IoReceipt, IoReceiptOutline, IoStorefront, IoStorefrontOutline,
-} from 'react-icons/io5';
+import { HiBuildingStorefront, HiDocumentText, HiOutlineBuildingStorefront, HiOutlineCheckCircle, HiOutlineDocumentText, HiOutlineExclamationCircle, HiOutlineInformationCircle, HiOutlineShoppingCart, HiOutlineUser, HiOutlineWallet, HiShoppingCart, HiUser, HiWallet } from 'react-icons/hi2';
 import type { IconType } from 'react-icons';
 import { useAuth } from './stores/auth';
 import { useAgent } from './stores/agent';
 import { useCustomer } from './stores/customer';
 import { store } from './lib/util';
+import { refreshPush } from './lib/push';
 import { hideToast, useToasts } from './stores/toast';
 import { back, popToTabs, push, resetNav, setTab, useNav, type Entry, type Route, type Tab } from './nav/nav';
 import Layer from './nav/layer';
 import { FocusContext, slides } from './nav/context';
 import Logo from './ui/Logo';
-import { CartScreen, ProductScreen, Shop } from './screens/shop';
+import { CartScreen, ProductScreen, SharedProduct, Shop } from './screens/shop';
 
 // The shop is all a visitor needs at first. The other screens come when the phone is idle, or when asked for.
 const loads = {
@@ -51,19 +49,22 @@ const blank = <div className="screen" />;
 
 interface TabItem { key: Tab; label: string; on: IconType; off: IconType; screen: () => ReactNode }
 
-const SHOP: TabItem = { key: 'shop', label: 'Shop', on: IoStorefront, off: IoStorefrontOutline, screen: Shop };
+const SHOP: TabItem = { key: 'shop', label: 'Shop', on: HiBuildingStorefront, off: HiOutlineBuildingStorefront, screen: Shop };
+const CART: TabItem = { key: 'cart', label: 'Cart', on: HiShoppingCart, off: HiOutlineShoppingCart, screen: CartScreen };
 const AGENT_TABS: TabItem[] = [
   SHOP,
-  { key: 'orders', label: 'Orders', on: IoReceipt, off: IoReceiptOutline, screen: Orders },
-  { key: 'earnings', label: 'Earnings', on: IoCard, off: IoCardOutline, screen: Earnings },
-  { key: 'profile', label: 'Profile', on: IoPerson, off: IoPersonOutline, screen: Profile },
+  CART,
+  { key: 'orders', label: 'Orders', on: HiDocumentText, off: HiOutlineDocumentText, screen: Orders },
+  { key: 'earnings', label: 'Earnings', on: HiWallet, off: HiOutlineWallet, screen: Earnings },
+  { key: 'profile', label: 'Profile', on: HiUser, off: HiOutlineUser, screen: Profile },
 ];
-/** A visitor has the shop alone; a signed-in customer also their orders and details. */
+/** A visitor has the shop alone, with no menu bar; a signed-in customer also their cart, orders and details. */
 const GUEST_TABS: TabItem[] = [SHOP];
 const CUSTOMER_TABS: TabItem[] = [
   SHOP,
-  { key: 'orders', label: 'My orders', on: IoReceipt, off: IoReceiptOutline, screen: MyOrders },
-  { key: 'profile', label: 'Profile', on: IoPerson, off: IoPersonOutline, screen: CustomerProfile },
+  CART,
+  { key: 'orders', label: 'My orders', on: HiDocumentText, off: HiOutlineDocumentText, screen: MyOrders },
+  { key: 'profile', label: 'Profile', on: HiUser, off: HiOutlineUser, screen: CustomerProfile },
 ];
 
 /** An address that belongs to the other side of the app, opened or left over: step back off it. */
@@ -75,7 +76,7 @@ function Gone() {
 function agentScreen(route: Route): ReactNode {
   switch (route.name) {
     case 'product': return <ProductScreen {...route.params} />;
-    case 'cart': return <CartScreen />;
+    case 'item': return <SharedProduct {...route.params} />;
     case 'customers': return <Customers {...route.params} />;
     case 'newCustomer': return <NewCustomer {...route.params} />;
     case 'review': return <Review />;
@@ -91,7 +92,8 @@ function agentScreen(route: Route): ReactNode {
 function shopScreen(route: Route): ReactNode {
   switch (route.name) {
     case 'product': return <ProductScreen {...route.params} />;
-    case 'cart': return <CartScreen />;
+    case 'item': return <SharedProduct {...route.params} />;
+    case 'cart': return <CartScreen stacked />;
     case 'details': return <DeliveryDetails />;
     case 'code': return <EnterCode {...route.params} />;
     case 'placed': return <GuestPlaced {...route.params} />;
@@ -105,13 +107,16 @@ function shopScreen(route: Route): ReactNode {
 
 /** A slim floating pill: the open tab is a yellow capsule with its name, the rest are plain icons. */
 function TabBar({ items, tab }: { items: TabItem[]; tab: Tab }) {
+  const count = useAgent((s) => s.count);
   return (
     <nav className="tabbar">
       <div role="tablist">
         {items.map(({ key, label, on: On, off: Off }) => (
-          <button key={key} role="tab" aria-selected={tab === key} aria-label={label} onClick={() => setTab(key)}>
+          <button key={key} role="tab" aria-selected={tab === key} onClick={() => setTab(key)}
+            aria-label={key === 'cart' && count > 0 ? `${label}, ${count} ${count === 1 ? 'item' : 'items'}` : label}>
             {tab === key ? <On size={22} /> : <Off size={22} />}
             <span>{label}</span>
+            {key === 'cart' && tab !== key && count > 0 && <i className="badge" aria-hidden="true">{count}</i>}
           </button>
         ))}
       </div>
@@ -172,6 +177,17 @@ function Agent({ userId }: { userId: string }) {
     store.set(AGENT_PHONE, true);
     const agent = useAgent.getState();
     agent.open(userId);
+    refreshPush();
+    // From the service worker: a message arrived, or one was tapped.
+    const told = ({ data }: MessageEvent) => {
+      if (data?.type === 'push') agent.refreshUnread();
+      if (data?.type !== 'open') return;
+      const order = /^\/order\/([\w-]+)$/.exec(data.url)?.[1];
+      if (order) push('order', { id: order });
+      else push('alerts');
+    };
+    navigator.serviceWorker?.addEventListener('message', told);
+    navigator.serviceWorker?.startMessages();
     const seen = () => {
       if (document.visibilityState !== 'visible') return;
       agent.refreshCart();
@@ -179,7 +195,11 @@ function Agent({ userId }: { userId: string }) {
     };
     document.addEventListener('visibilitychange', seen);
     const poll = setInterval(() => { if (document.visibilityState === 'visible') agent.refreshUnread(); }, 60_000);
-    return () => { document.removeEventListener('visibilitychange', seen); clearInterval(poll); };
+    return () => {
+      document.removeEventListener('visibilitychange', seen);
+      navigator.serviceWorker?.removeEventListener('message', told);
+      clearInterval(poll);
+    };
   }, [userId]);
 
   return <Stack items={AGENT_TABS} screenFor={agentScreen} />;
@@ -188,6 +208,11 @@ function Agent({ userId }: { userId: string }) {
 /** The public shop, for visitors and signed-in customers. */
 function Store() {
   const signedIn = useCustomer((s) => !!s.me);
+
+  // Without tabs, a cart address or a cart left open is the screen over the shop.
+  useEffect(() => {
+    if (!signedIn && useNav.getState().tab === 'cart') { setTab('shop'); push('cart'); }
+  }, [signedIn]);
 
   useEffect(() => {
     const cart = useAgent.getState();
@@ -206,7 +231,7 @@ function Store() {
 
 function Toasts() {
   const list = useToasts((s) => s.list);
-  const ICON = { success: IoCheckmarkCircleOutline, error: IoAlertCircleOutline, info: IoInformationCircleOutline };
+  const ICON = { success: HiOutlineCheckCircle, error: HiOutlineExclamationCircle, info: HiOutlineInformationCircle };
   return (
     <div className="toasts" aria-live="polite">
       {list.map((t) => {

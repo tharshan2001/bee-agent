@@ -1,6 +1,6 @@
 /** Who it is for, checking the order, and placing it. */
 import { useEffect, useState, type FormEvent } from 'react';
-import { IoAdd, IoCallOutline } from 'react-icons/io5';
+import { HiOutlinePhone, HiOutlinePlus } from 'react-icons/hi2';
 import { createCustomer, fetchCustomers, placeOrder, previewOrder, type Customer, type Payment, type Preview } from '../lib/data';
 import { lkr } from '../lib/format';
 import { haptics, messageOf } from '../lib/util';
@@ -42,7 +42,7 @@ export function Customers({ picking }: Routes['customers']) {
 
   return (
     <Screen back={picking ? 'Who is it for?' : 'My customers'}
-      footer={<Button variant="quiet" icon={IoAdd} title="New customer" onClick={() => push('newCustomer', { picking })} />}>
+      footer={<Button variant="quiet" icon={HiOutlinePlus} title="New customer" onClick={() => push('newCustomer', { picking })} />}>
       <Field label="Name or phone number" type="search" value={search} onValue={setSearch} />
       {error && <p className="muted gap">{error}</p>}
       {!error && !list && <div className="wait"><Spinner /></div>}
@@ -59,7 +59,7 @@ export function Customers({ picking }: Routes['customers']) {
               <p className="muted center">{open.phoneNumber}</p>
               <div className="stack">
                 <Button title="New order" onClick={() => close(() => startOrder(open))} />
-                <a className="button quiet" href={`tel:${open.phoneNumber}`}><IoCallOutline size={20} />Call</a>
+                <a className="button quiet" href={`tel:${open.phoneNumber}`}><HiOutlinePhone size={20} />Call</a>
               </div>
             </>
           )}

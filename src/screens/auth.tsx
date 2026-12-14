@@ -1,6 +1,6 @@
 /** Signing in, a forgotten password, and setting or changing one. */
 import { useEffect, useState, type FormEvent } from 'react';
-import { IoChevronBack } from 'react-icons/io5';
+import { HiOutlineArrowLeft } from 'react-icons/hi2';
 import api from '../lib/api';
 import { haptics, messageOf } from '../lib/util';
 import { useAuth } from '../stores/auth';
@@ -11,6 +11,11 @@ import Mascot from '../ui/Mascot';
 import { Button, Field, Link } from '../ui/controls';
 
 const fail = (title: string) => { haptics.error(); toast.error(title); };
+
+/** The server's rule for a new password. */
+const RULE = '8 or more, with upper, lower, number and symbol';
+const strong = (password: string) => password.length >= 8
+  && /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).+$/.test(password);
 
 /** Staff sign-in for agents, a screen over the public shop. */
 export function Login() {
@@ -29,10 +34,10 @@ export function Login() {
     event.preventDefault();
     if (loading) return;
     const found: typeof errors = {};
-    if (!email.trim()) found.email = 'Email is required';
-    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) found.email = 'Invalid email format';
-    if (!password) found.password = 'Password is required';
-    else if (password.length < 6) found.password = 'Min 6 characters';
+    if (!email.trim()) found.email = 'Add your email';
+    else if (!/^\S+@\S+\.\S+$/.test(email.trim())) found.email = 'Check the email address';
+    if (!password) found.password = 'Add your password';
+    else if (password.length < 6) found.password = 'That password is too short';
     setErrors(found);
     if (Object.keys(found).length) return;
     setLoading(true);
@@ -50,7 +55,7 @@ export function Login() {
     <form className="screen form" onSubmit={submit} noValidate>
       <div className="backrow">
         <button type="button" className="back" onClick={back} aria-label="Back">
-          <IoChevronBack size={22} /><h1>Agents</h1>
+          <HiOutlineArrowLeft size={22} /><h1>Agents</h1>
         </button>
       </div>
       <div className="scroll content middle">
@@ -91,9 +96,7 @@ function Forgot({ onDone, onLeft }: { onDone: () => void; onLeft: () => void }) 
     if (step === 'email' && !/^\S+@\S+\.\S+$/.test(email.trim())) return fail('Enter your email');
     if (step === 'otp' && !/^\d{6}$/.test(otp)) return fail('The code has 6 digits');
     if (step === 'reset') {
-      if (password.length < 8 || !/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9])/.test(password)) {
-        return fail('Use 8 or more, with upper, lower, number and symbol');
-      }
+      if (!strong(password)) return fail(`Use ${RULE}`);
       if (password !== again) return fail('Passwords do not match');
     }
     setLoading(true);
@@ -115,7 +118,7 @@ function Forgot({ onDone, onLeft }: { onDone: () => void; onLeft: () => void }) 
       }
       haptics.confirm();
     } catch (err) {
-      fail(messageOf(err, step === 'otp' ? 'That code is not right' : 'Something went wrong'));
+      fail(messageOf(err, { email: 'Could not send the code', otp: 'That code is not right', reset: 'Could not reset the password' }[step]));
     } finally {
       setLoading(false);
     }
@@ -125,7 +128,7 @@ function Forgot({ onDone, onLeft }: { onDone: () => void; onLeft: () => void }) 
 
   return (
     <form className="screen form" onSubmit={submit} noValidate>
-      <div className="backrow"><button type="button" className="back" onClick={onDone} aria-label="Back"><IoChevronBack size={22} /><h1>Reset password</h1></button></div>
+      <div className="backrow"><button type="button" className="back" onClick={onDone} aria-label="Back"><HiOutlineArrowLeft size={22} /><h1>Reset password</h1></button></div>
       <div className="scroll content">
         <div className="segments" aria-label={`Step ${at} of 3`}>
           {[1, 2, 3].map((i) => <span key={i} className={i <= at ? 'done' : ''} />)}
@@ -133,7 +136,7 @@ function Forgot({ onDone, onLeft }: { onDone: () => void; onLeft: () => void }) 
         {step === 'email' && (
           <>
             <h2 className="big">Your email</h2>
-            <p className="muted">We send a 6-digit code.</p>
+            <p className="muted">We will send you a 6-digit code.</p>
             <Field label="Email" type="email" autoComplete="username" value={email} onValue={setEmail}
               placeholder="name@example.com" autoCapitalize="none" />
           </>
@@ -150,7 +153,7 @@ function Forgot({ onDone, onLeft }: { onDone: () => void; onLeft: () => void }) 
         {step === 'reset' && (
           <>
             <h2 className="big">New password</h2>
-            <p className="muted">8 or more, with upper, lower, number and symbol.</p>
+            <p className="muted">{RULE}.</p>
             <Field label="New password" password autoComplete="new-password" value={password} onValue={setPassword} />
             <Field label="Type it again" password autoComplete="new-password" value={again} onValue={setAgain} />
           </>
@@ -175,8 +178,8 @@ export function Password({ first }: { first?: boolean }) {
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     if (loading) return;
-    if (!current || !next) return fail('All fields are required');
-    if (next.length < 6) return fail('New password must be at least 6 characters');
+    if (!current || !next) return fail(!current ? (first ? 'Add the temporary password' : 'Add your current password') : 'Add a new password');
+    if (!strong(next)) return fail(`Use ${RULE}`);
     if (next !== again) return fail('Passwords do not match');
     setLoading(true);
     try {
@@ -196,7 +199,8 @@ export function Password({ first }: { first?: boolean }) {
     <form onSubmit={submit} noValidate>
       {first && <><h1 className="big">Set your password</h1><p className="muted">Needed before your first order.</p></>}
       <Field label={first ? 'Temporary password' : 'Current password'} password autoComplete="current-password" value={current} onValue={setCurrent} />
-      <Field label="New password" password autoComplete="new-password" value={next} onValue={setNext} placeholder="At least 6 characters" />
+      <Field label="New password" password autoComplete="new-password" value={next} onValue={setNext} />
+      <p className="muted small gap">{RULE}.</p>
       <Field label="Type it again" password autoComplete="new-password" value={again} onValue={setAgain} />
       <button type="submit" hidden />
     </form>

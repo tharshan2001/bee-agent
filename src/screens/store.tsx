@@ -1,6 +1,6 @@
 /** Ordering without an account: delivery details, the code, and a customer's own pages. */
 import { useEffect, useState, type FormEvent } from 'react';
-import { IoHomeOutline, IoLogOutOutline, IoReceiptOutline } from 'react-icons/io5';
+import { HiOutlineArrowRightOnRectangle, HiOutlineDocumentText, HiOutlineHome } from 'react-icons/hi2';
 import {
   DISTRICTS, fetchShopOrder, fetchShopOrders, localPhone, placeShopOrder, saveDetails, sendCode, verifyCode,
   type Details, type ShopOrder,
@@ -38,36 +38,59 @@ async function order(details: Details, phone: string) {
   reload(); // stock has moved
 }
 
+/**
+ * The phone number comes first, so someone who has ordered before is never asked for their details again:
+ * the code signs them in, and what they gave last time is already there.
+ */
 export function DeliveryDetails() {
+  const me = useCustomer((s) => s.me);
+  // Starts over when someone signs in or out, from what is known about them then.
+  return <Checkout key={me?.phone ?? ''} />;
+}
+
+function Checkout() {
   const me = useCustomer((s) => s.me);
   const { count, total } = useAgent();
   const [name, setName] = useState(me?.name ?? '');
-  const [phone, setPhone] = useState(me?.phone ?? '');
+  const [phone, setPhone] = useState('');
   const [district, setDistrict] = useState(me?.district ?? '');
   const [address, setAddress] = useState(me?.address ?? '');
+  const [changing, setChanging] = useState(false);
   const [busy, setBusy] = useState(false);
+  const saved = me?.name && me.address && me.district && DISTRICTS.includes(me.district)
+    ? { name: me.name, district: me.district, address: me.address } : null;
+  const ready = !changing && saved;
 
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     if (busy) return;
-    const mobile = localPhone(phone);
-    if (!name.trim()) return fail('Add your name');
-    if (!isMobile(mobile)) return fail('Enter a mobile number, like 077 123 4567');
-    if (!district) return fail('Choose your district');
-    if (!address.trim()) return fail('Add the address');
-    const details = { name: name.trim(), district, address: address.trim() };
-
+    if (!me) {
+      const mobile = localPhone(phone);
+      if (!isMobile(mobile)) return fail('Enter a mobile number, like 077 123 4567');
+      setBusy(true);
+      try {
+        await sendCode(mobile);
+        push('code', { phone: mobile, checkout: true });
+      } catch (err) {
+        fail(messageOf(err, 'Could not send the code'));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    let details = ready || null;
+    if (!details) {
+      if (!name.trim()) return fail('Add your name');
+      if (!district) return fail('Choose your district');
+      if (!address.trim()) return fail('Add the address');
+      details = { name: name.trim(), district, address: address.trim() };
+    }
     setBusy(true);
     try {
-      if (me) {
-        await order(details, me.phone);
-      } else {
-        await sendCode(mobile);
-        push('code', { phone: mobile, details });
-      }
+      await order(details, me.phone);
     } catch (err) {
       if ((err as { response?: { status?: number } }).response?.status === 401) useCustomer.getState().forget();
-      fail(messageOf(err, me ? 'Could not place the order' : 'Could not send the code'));
+      fail(messageOf(err, 'Could not place the order'));
     } finally {
       setBusy(false);
     }
@@ -76,29 +99,47 @@ export function DeliveryDetails() {
   if (count === 0) return <Screen back="Your details"><p className="muted">{busy ? '' : 'Your cart is empty.'}</p></Screen>;
 
   return (
-    <Screen back="Your details" footer={(
+    <Screen back={ready ? 'Delivery' : 'Your details'} footer={(
       <>
         <p className="muted center">{lkr(total)} · Cash on delivery</p>
         <Button title={me ? 'Place order' : 'Send code'} onClick={() => submit()} loading={busy} />
       </>
     )}>
-      <form onSubmit={submit} noValidate>
-        {/* A name on record is kept; only the delivery address follows what is typed here. */}
-        {!me?.name && <Field label="Name" autoComplete="name" autoCapitalize="words" value={name} onValue={setName} />}
-        {!me && <Field label="Phone" type="tel" autoComplete="tel" value={phone} onValue={setPhone} />}
-        <p className="label">District</p>
-        <Chips value={district} onChange={setDistrict} options={districts} />
-        <p className="muted small gap">We deliver in the North and East only.</p>
-        <Field label="Address" autoComplete="street-address" value={address} onValue={setAddress} />
-        <button type="submit" hidden />
-      </form>
+      {ready ? (
+        <>
+          <p className="label">Deliver to</p>
+          <p>{ready.name}</p>
+          <p className="muted">{me?.phone}</p>
+          <p className="muted">{ready.address}, {ready.district}</p>
+          <Link title="Change address" onClick={() => setChanging(true)} />
+        </>
+      ) : (
+        <form onSubmit={submit} noValidate>
+          {!me ? (
+            <>
+              <Field label="Phone" type="tel" autoComplete="tel" placeholder="07X XXX XXXX" value={phone} onValue={setPhone} />
+              <p className="muted small gap">We will send you a 6-digit code by SMS. We deliver in the North and East only.</p>
+            </>
+          ) : (
+            <>
+              {/* A name on record is kept; only the delivery address follows what is typed here. */}
+              {!me.name && <Field label="Name" autoComplete="name" autoCapitalize="words" value={name} onValue={setName} />}
+              <p className="label">District</p>
+              <Chips value={district} onChange={setDistrict} options={districts} />
+              <p className="muted small gap">We deliver in the North and East only.</p>
+              <Field label="Address" autoComplete="street-address" value={address} onValue={setAddress} />
+            </>
+          )}
+          <button type="submit" hidden />
+        </form>
+      )}
     </Screen>
   );
 }
 
 const WAIT = 45;
 
-export function EnterCode({ phone, details }: Routes['code']) {
+export function EnterCode({ phone, checkout }: Routes['code']) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [left, setLeft] = useState(WAIT);
@@ -114,22 +155,15 @@ export function EnterCode({ phone, details }: Routes['code']) {
     if (busy) return;
     if (code.length !== 6) return fail('Enter the 6-digit code');
     setBusy(true);
-    let verified = false;
     try {
       const me = await verifyCode(phone, code);
-      verified = true;
+      haptics.confirm();
       useCustomer.getState().signedIn(me);
-      if (details) {
-        // A name already on record stays.
-        await order({ ...details, name: me.name ?? details.name }, phone);
-      } else {
-        haptics.confirm();
-        popToTabs(() => setTab('orders'));
-      }
+      if (checkout) back(); // to the order, now with their details on it
+      else popToTabs(() => setTab('orders'));
     } catch (err) {
-      fail(messageOf(err, verified ? 'Could not place the order' : 'Could not check the code'));
+      fail(messageOf(err, 'Could not check the code'));
       setBusy(false);
-      if (verified) back(); // signed in now; the details screen can place it
     }
   }
 
@@ -145,7 +179,7 @@ export function EnterCode({ phone, details }: Routes['code']) {
 
   return (
     <Screen back="Enter code"
-      footer={<Button title={details ? 'Place order' : 'Sign in'} onClick={() => submit()} loading={busy} disabled={code.length !== 6} />}>
+      footer={<Button title={checkout ? 'Continue' : 'Sign in'} onClick={() => submit()} loading={busy} disabled={code.length !== 6} />}>
       <form onSubmit={submit} noValidate>
         <p className="muted">We sent a code to {phone}.</p>
         <div className="box code">
@@ -189,7 +223,7 @@ export function CustomerSignIn() {
     )}>
       <form onSubmit={submit} noValidate>
         <Field label="Phone" type="tel" autoComplete="tel" placeholder="07X XXX XXXX" value={phone} onValue={setPhone} />
-        <p className="muted small gap">We will send you a code by SMS.</p>
+        <p className="muted small gap">We will send you a 6-digit code by SMS.</p>
       </form>
       <InstallRow />
     </Screen>
@@ -206,7 +240,7 @@ export function MyOrders() {
       {data.length === 0 && <Notice mood="calm" title="No orders yet" sub="Orders you place show here." />}
       {data.map((o) => (
         <button key={o.id} className="order" onClick={() => push('order', { id: o.id })}>
-          <span className="order-icon"><IoReceiptOutline size={22} /></span>
+          <span className="order-icon"><HiOutlineDocumentText size={22} /></span>
           <span className="grow">
             <Status stage={stageOf(o)} />
             <span className="order-name">{title(o)}</span>
@@ -270,9 +304,9 @@ export function CustomerProfile() {
         <p>{me.address ?? 'Added with your first order'}</p>
         {me.district && <p className="muted small">{me.district}</p>}
       </div>
-      {me.name && <Row left={<IoHomeOutline size={22} />} title="Change address" onClick={() => push('address')} />}
+      {me.name && <Row left={<HiOutlineHome size={22} />} title="Change address" onClick={() => push('address')} />}
       <InstallRow />
-      <Row left={<IoLogOutOutline size={22} />} title="Sign out" danger onClick={() => setLeaving(true)} />
+      <Row left={<HiOutlineArrowRightOnRectangle size={22} />} title="Sign out" danger onClick={() => setLeaving(true)} />
       {leaving && (
         <Sheet label="Sign out" onClose={() => setLeaving(false)}>
           {(close) => (

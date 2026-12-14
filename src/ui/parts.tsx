@@ -1,6 +1,6 @@
 /** Pieces about products and orders. */
 import { useState } from 'react';
-import { IoAdd, IoCubeOutline, IoRemove, IoTrashOutline } from 'react-icons/io5';
+import { HiOutlineCube, HiOutlineMinus, HiOutlinePlus, HiOutlineTrash } from 'react-icons/hi2';
 import type { Product } from '../lib/data';
 import type { Stage } from '../lib/format';
 import { toast } from '../stores/toast';
@@ -15,7 +15,7 @@ export function ProductImage({ product, size, eager }: {
       {uri ? (
         <img src={uri} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'} draggable={false}
           className={eager || ready ? 'ready' : ''} onLoad={() => setReady(true)} />
-      ) : <IoCubeOutline size={size ? 24 : 40} />}
+      ) : <HiOutlineCube size={size ? 24 : 40} />}
     </span>
   );
 }
@@ -28,12 +28,12 @@ export function Stepper({ qty, onChange, name, max }: {
   return (
     <span className="stepper">
       <button type="button" onClick={() => onChange(qty - 1)} aria-label={qty === 1 ? `Remove ${name}` : `One less ${name}`}>
-        {qty === 1 ? <IoTrashOutline size={18} /> : <IoRemove size={18} />}
+        {qty === 1 ? <HiOutlineTrash size={18} /> : <HiOutlineMinus size={18} />}
       </button>
       <span className="qty">{qty}</span>
       <button type="button" className={full ? 'dim' : ''} aria-label={`One more ${name}`}
         onClick={() => (full ? toast.info(`Only ${max} in stock`) : onChange(qty + 1))}>
-        <IoAdd size={18} />
+        <HiOutlinePlus size={18} />
       </button>
     </span>
   );

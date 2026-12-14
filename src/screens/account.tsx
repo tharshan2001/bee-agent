@@ -1,8 +1,7 @@
 /** Earnings, payouts, alerts and the agent's own page. */
 import { useState } from 'react';
-import {
-  IoCashOutline, IoChevronForward, IoEllipse, IoKeyOutline, IoLogOutOutline, IoPeopleOutline, IoReceiptOutline,
-} from 'react-icons/io5';
+import { IoEllipse } from 'react-icons/io5';
+import { HiOutlineArrowRightOnRectangle, HiOutlineBanknotes, HiOutlineChevronRight, HiOutlineDocumentText, HiOutlineKey, HiOutlineUsers } from 'react-icons/hi2';
 import {
   fetchAlerts, fetchCommissions, fetchMe, fetchOrders, fetchPayouts, readAlert, readAllAlerts, type Alert,
 } from '../lib/data';
@@ -11,6 +10,7 @@ import { useLoad } from '../hooks';
 import { useAgent } from '../stores/agent';
 import { useAuth } from '../stores/auth';
 import InstallRow from '../ui/InstallRow';
+import PushRow from '../ui/PushRow';
 import { popToTabs, push, setTab } from '../nav/nav';
 import Screen, { Waiting } from '../ui/Screen';
 import Mascot from '../ui/Mascot';
@@ -46,14 +46,14 @@ export function Earnings() {
         <div className="grow">
           <p className="muted">Waiting to be paid</p>
           <p className="big">{lkr(owed)}</p>
-          <Link title="See payouts" icon={IoChevronForward} iconAfter onClick={() => push('payouts')} />
+          <Link title="See payouts" icon={HiOutlineChevronRight} iconAfter onClick={() => push('payouts')} />
         </div>
         <Mascot mood="cash" height={104} />
       </div>
       {data.length === 0 && <p className="muted gap">Commission from your orders shows here.</p>}
       {data.slice(0, shown).map((c) => (
         <button key={c.id} className="order" onClick={c.orderId ? () => push('order', { id: c.orderId! }) : undefined}>
-          <span className="order-icon"><IoCashOutline size={22} /></span>
+          <span className="order-icon"><HiOutlineBanknotes size={22} /></span>
           <span className="grow">
             <Status stage={STAGES[c.status] ?? { label: c.status, tone: 'plain' }} />
             <span className="order-name">{c.customerName || c.orderNumber}</span>
@@ -117,7 +117,7 @@ export function Alerts() {
   return (
     <Screen back="Alerts" onRefresh={reload}>
       {data.some((a) => !a.read) && <Link title="Mark all read" onClick={readAll} />}
-      {data.length === 0 && <Notice mood="calm" title="No alerts" sub="You are all caught up." />}
+      {data.length === 0 && <Notice mood="calm" title="No alerts" />}
       {data.map((a) => (
         <Row key={a.id} title={a.title} sub={`${a.message} · ${timeAgo(a.createdAt)}`} bold={!a.read} danger={isBadNews(a)}
           left={<IoEllipse size={10} className={a.read ? 'mark read' : 'mark'} />} onClick={() => open(a)} />
@@ -136,20 +136,21 @@ export function Profile() {
       <h1 className="who">{me ? `${me.firstName} ${me.lastName}` : ' '}</h1>
       <p className="muted">{me ? [`Agent ${me.agentCode}`, me.locationName || me.city].filter(Boolean).join(' · ') : ' '}</p>
       <div className="menu">
-        <Row left={<IoPeopleOutline size={22} />} title="My customers" onClick={() => push('customers', { picking: false })} />
-        <Row left={<IoReceiptOutline size={22} />} title="Payouts" onClick={() => push('payouts')} />
-        <Row left={<IoKeyOutline size={22} />} title="Change password" onClick={() => push('password')} />
+        <Row left={<HiOutlineUsers size={22} />} title="My customers" onClick={() => push('customers', { picking: false })} />
+        <Row left={<HiOutlineDocumentText size={22} />} title="Payouts" onClick={() => push('payouts')} />
+        <Row left={<HiOutlineKey size={22} />} title="Change password" onClick={() => push('password')} />
+        <PushRow />
         <InstallRow />
-        <Row left={<IoLogOutOutline size={22} />} title="Log out" danger onClick={() => setAsking(true)} />
+        <Row left={<HiOutlineArrowRightOnRectangle size={22} />} title="Sign out" danger onClick={() => setAsking(true)} />
       </div>
       {asking && (
-        <Sheet label="Log out?" onClose={() => setAsking(false)}>
+        <Sheet label="Sign out?" onClose={() => setAsking(false)}>
           {(close) => (
             <>
               <Mascot mood="thinking" height={102} />
-              <h2 className="center">Log out?</h2>
+              <h2 className="center">Sign out?</h2>
               <div className="stack">
-                <Button variant="danger" title="Log out" onClick={() => close(logout)} />
+                <Button variant="danger" title="Sign out" onClick={() => close(logout)} />
                 <Link title="Cancel" onClick={() => close()} />
               </div>
             </>

@@ -1,6 +1,6 @@
 /** Every screen: a back row, scrolling content, and the main action pinned underneath. */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { IoChevronBack } from 'react-icons/io5';
+import { HiOutlineArrowLeft } from 'react-icons/hi2';
 import { back as goBack } from '../nav/nav';
 import { IoRefresh } from 'react-icons/io5';
 import { Link, Spinner } from './controls';
@@ -88,7 +88,7 @@ export default function Screen({ children, back, footer, onRefresh, className = 
       {back !== undefined && (
         <div className="backrow">
           <button className="back" onClick={goBack} aria-label="Back">
-            <IoChevronBack size={22} /><h1>{back}</h1>
+            <HiOutlineArrowLeft size={22} /><h1>{back}</h1>
           </button>
         </div>
       )}

@@ -1,19 +1,19 @@
 /** The catalogue, one product, and the cart. */
 import { memo, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  IoArrowUndoOutline, IoCartOutline, IoCheckmark, IoCloseCircle, IoLogoWhatsapp, IoNotificationsOutline,
-  IoPersonOutline, IoRefresh, IoSearch,
-} from 'react-icons/io5';
+import { IoLogoWhatsapp } from 'react-icons/io5';
+import { HiOutlineArrowPath, HiOutlineArrowUturnLeft, HiOutlineBell, HiOutlineCheck, HiOutlineMagnifyingGlass, HiOutlineShoppingCart, HiOutlineUser, HiXCircle } from 'react-icons/hi2';
 import type { Product } from '../lib/data';
 import { lkr, percentOff, priceOf, stockOf } from '../lib/format';
 import { reducedMotion } from '../lib/util';
-import { shortName, useCategories, useHeight, useHideOnScroll, useProducts } from '../hooks';
+import { shortName, useCategories, useHeight, useHideOnScroll, useLoad, useProducts } from '../hooks';
 import { useAgent } from '../stores/agent';
 import { useAuth } from '../stores/auth';
 import { useCustomer } from '../stores/customer';
-import { push, type Routes } from '../nav/nav';
+import { back, popToTabs, push, setTab, useNav, type Routes } from '../nav/nav';
 import { DURATION, EASE, LayerContext, useFocused } from '../nav/context';
-import Screen, { Scroller } from '../ui/Screen';
+import Screen, { Scroller, Waiting } from '../ui/Screen';
+import { fetchProduct } from '../lib/data';
+import { toast } from '../stores/toast';
 import Logo from '../ui/Logo';
 import Mascot from '../ui/Mascot';
 import { Button, Link, Notice, Spinner } from '../ui/controls';
@@ -48,11 +48,11 @@ const Card = memo(function Card({ product, qty, first }: { product: Product; qty
         {off > 0 && <span className="off">−{off}%</span>}
         {stock !== 0 && (qty > 0 ? (
           <button className="add added" onClick={() => setQty(product, 0)} aria-label={`${product.name} is in the cart. Remove`}>
-            <IoCheckmark size={18} />
+            <HiOutlineCheck size={18} />
           </button>
         ) : (
           <button className="add" onClick={() => setQty(product, 1)} aria-label={`Add ${product.name}`}>
-            <IoCartOutline size={22} />
+            <HiOutlineShoppingCart size={22} />
           </button>
         ))}
       </div>
@@ -64,13 +64,36 @@ const Card = memo(function Card({ product, qty, first }: { product: Product; qty
   );
 });
 
+/** Signed in, the cart is a tab; a visitor's opens over the shop. */
+function openCart() {
+  if (useAuth.getState().status === 'in' || useCustomer.getState().me) return popToTabs(() => setTab('cart'));
+  // Came from the cart: go back to it rather than opening a second one.
+  const open = useNav.getState().stack.filter((e) => !e.leaving);
+  if (open[open.length - 2]?.route.name === 'cart') back();
+  else push('cart');
+}
+
+/** A product someone was sent the link to. */
+export function SharedProduct({ id }: Routes['item']) {
+  // A link to a product that is gone says so, like one that is no longer sold.
+  const { data, error, reload } = useLoad(() => fetchProduct(id).catch((err) => {
+    if (err?.response?.status === 404 || err?.response?.status === 400) return { notForSelling: true } as Product;
+    throw err;
+  }));
+  if (!data) return <Waiting back="eBee.lk" error={error} onRetry={reload} />;
+  if (data.notForSelling || data.isActive === false) {
+    return <Screen back="eBee.lk"><Notice mood="sleepy" sub="This product is not available." /></Screen>;
+  }
+  return <ProductScreen product={data} title="eBee.lk" />;
+}
+
 function CartBar() {
   const count = useAgent((s) => s.count);
   const total = useAgent((s) => s.total);
   if (count === 0) return null;
   return (
     <div className="footer">
-      <button className="cartbar" onClick={() => push('cart')}>
+      <button className="cartbar" onClick={openCart}>
         <span>View cart · {count}</span><span>{lkr(total)}</span>
       </button>
     </div>
@@ -114,10 +137,10 @@ export function Shop() {
           {products.map((p, i) => <Card key={p.id} product={p} qty={cart[p.id] ?? 0} first={i < 4} />)}
         </div>
         {products.length === 0 && (loading ? <div className="wait"><Spinner /></div>
-          : error ? <Link title={`${error}. Try again`} icon={IoRefresh} onClick={refresh} />
+          : error ? <Link title={`${error}. Try again`} icon={HiOutlineArrowPath} onClick={refresh} />
             : <Notice mood="thinking" height={130} sub={search.trim() ? `No products match “${search.trim()}”.` : 'No products yet.'} />)}
         {more && <div className="wait"><Spinner /></div>}
-        {error && products.length > 0 && <Link title="Load more" icon={IoRefresh} onClick={loadMore} />}
+        {error && products.length > 0 && <Link title="Load more" icon={HiOutlineArrowPath} onClick={loadMore} />}
       </Scroller>
 
       <header ref={headerRef} className={`over${hidden ? ' gone' : ''}`} onFocus={show}>
@@ -126,21 +149,21 @@ export function Shop() {
             <Logo />
             {staff ? (
               <button className="bell" onClick={() => push('alerts')} aria-label={unread > 0 ? `Alerts, ${unread} new` : 'Alerts'}>
-                <IoNotificationsOutline size={22} />
+                <HiOutlineBell size={22} />
                 {unread > 0 && <span className="dot" />}
               </button>
             ) : !customer && (
               <button className="bell" onClick={() => push('signin')} aria-label="Sign in">
-                <IoPersonOutline size={22} />
+                <HiOutlineUser size={22} />
               </button>
             )}
           </div>
           {stale && <p className="stale">Offline. Prices and stock may be out of date.</p>}
           <div className="search">
-            <IoSearch size={20} />
+            <HiOutlineMagnifyingGlass size={20} />
             <input type="search" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products" aria-label="Search products" />
-            {search && <button onClick={() => setSearch('')} aria-label="Clear search"><IoCloseCircle size={20} /></button>}
+            {search && <button onClick={() => setSearch('')} aria-label="Clear search"><HiXCircle size={20} /></button>}
           </div>
         </div>
         <div className="chips" role="tablist">
@@ -155,7 +178,7 @@ export function Shop() {
   );
 }
 
-export function ProductScreen({ product: opened, from }: Routes['product']) {
+export function ProductScreen({ product: opened, from, title = 'Product' }: Routes['product'] & { title?: string }) {
   const product = useAgent((s) => s.products.find((p) => p.id === opened.id)) ?? opened;
   const qty = useAgent((s) => s.cart[opened.id]) ?? 0;
   const setQty = useAgent((s) => s.setQty);
@@ -198,29 +221,45 @@ export function ProductScreen({ product: opened, from }: Routes['product']) {
   const stock = stockOf(product);
   const staff = useAuth((s) => s.status === 'in');
   const share = () => window.open(
-    `https://wa.me/?text=${encodeURIComponent(`${product.name}\n${lkr(priceOf(product))}\n${staff ? 'Order through me, delivered to you.' : location.origin}`)}`,
+    `https://wa.me/?text=${encodeURIComponent(`${product.name}\n${lkr(priceOf(product))}\n${location.origin}/product/${product.id}`)}`,
     '_blank', 'noopener',
   );
+  const count = useAgent((s) => s.count);
+  const customer = useAgent((s) => s.customer);
+  const add = () => {
+    if (stock !== undefined && qty >= stock) toast.info(`Only ${stock} in stock`);
+    else setQty(product, qty + 1);
+  };
+  const buy = () => {
+    if (!qty) setQty(product, 1);
+    if (!staff) push('details');
+    else if (customer) push('review');
+    else push('customers', { picking: true });
+  };
 
-  const footer = stock === 0 ? <Button title="Out of stock" disabled />
-    : qty === 0 ? <Button title="Add to cart" onClick={() => setQty(product, 1)} />
-      : (
-        <div className="buy">
-          <Stepper qty={qty} max={stock} name={product.name} onChange={(n) => setQty(product, n)} />
-          <Button title="View cart" onClick={() => push('cart')} />
-        </div>
-      );
+  const footer = stock === 0 ? <Button title="Out of stock" disabled /> : (
+    <div className="buy">
+      <button type="button" className="addsmall" onClick={add} aria-label="Add to cart">
+        <HiOutlineShoppingCart size={24} />
+        {count > 0 && <i className="badge" aria-hidden="true">{count}</i>}
+      </button>
+      <Button title="Buy now" onClick={buy} />
+    </div>
+  );
 
   return (
     <div ref={root} className="flight" inert={!focused}>
       <div className="veil" />
-      <Screen back="Product" footer={footer}>
+      <Screen back={title} footer={footer}>
         <div className="hero"><ProductImage product={product} eager /></div>
         <div className="rest">
           <h2 className="product-name">{product.name}</h2>
           <p className="product-price"><Price product={product} /></p>
           {stock !== undefined && <p className="muted">{stock === 0 ? 'Out of stock' : `${stock} in stock`}</p>}
           {stock === 0 && <Mascot mood="surprised" height={92} />}
+          {qty > 0 && (
+            <button type="button" className="incart" onClick={openCart}><span>{qty} in your cart</span><span>View cart</span></button>
+          )}
           {product.description && <p className="description">{product.description}</p>}
           <Link title="Share on WhatsApp" icon={IoLogoWhatsapp} onClick={share} />
         </div>
@@ -229,34 +268,37 @@ export function ProductScreen({ product: opened, from }: Routes['product']) {
   );
 }
 
-export function CartScreen() {
+export function CartScreen({ stacked }: { stacked?: boolean } = {}) {
   const { products, cart, count, total, setQty, customer } = useAgent();
   const [removed, setRemoved] = useState<Product | null>(null);
   const pick = () => push('customers', { picking: true });
   const staff = useAuth((s) => s.status === 'in');
 
   return (
-    <Screen back="Cart" footer={count === 0 ? null : !staff ? <Button title="Place order" onClick={() => push('details')} />
+    <Screen back={stacked ? 'Cart' : undefined} footer={count === 0 ? null : !staff ? <Button title="Place order" onClick={() => push('details')} />
       : !customer ? <Button title="Choose customer" onClick={pick} /> : (
       <>
         <Button title={`Order for ${customer.firstName}`} onClick={() => push('review')} />
         <Link title="Change customer" onClick={pick} />
       </>
     )}>
+      {!stacked && <h1 className="big">Cart</h1>}
       {count === 0 && <Notice mood="sleepy" sub="Your cart is empty." />}
       {products.map((p) => (
         <div key={p.id} className="line">
-          <ProductImage product={p} size={56} />
-          <div className="grow">
-            <p className="line-name">{p.name}</p>
-            <p className="price">{lkr(priceOf(p) * cart[p.id])}</p>
-          </div>
+          <button type="button" className="line-open" onClick={() => push('product', { product: p })}>
+            <ProductImage product={p} size={56} />
+            <span className="grow">
+              <span className="line-name">{p.name}</span>
+              <span className="price">{lkr(priceOf(p) * cart[p.id])}</span>
+            </span>
+          </button>
           <Stepper qty={cart[p.id]} max={stockOf(p)} name={p.name}
             onChange={(n) => { if (n === 0) setRemoved(p); setQty(p, n); }} />
         </div>
       ))}
       {removed && !cart[removed.id] && (
-        <Link title={`Undo removing ${removed.name}`} icon={IoArrowUndoOutline} onClick={() => setQty(removed, 1)} />
+        <Link title={`Undo removing ${removed.name}`} icon={HiOutlineArrowUturnLeft} onClick={() => setQty(removed, 1)} />
       )}
       {count > 0 && <div className="total"><span className="muted">Total</span><strong className="amount">{lkr(total)}</strong></div>}
     </Screen>
