@@ -6,6 +6,8 @@ export const SITE_URL = (process.env.SITE_URL || 'https://buy.ebee.lk').replace(
 export const SITE_NAME = 'eBee.lk';
 export const HOME_TITLE = 'eBee.lk online shop, cash on delivery in the North and East';
 export const HOME_DESCRIPTION = 'Order from eBee.lk, paid on delivery in the North and East.';
+export const AGENT_TITLE = 'eBee.lk agent sign in';
+export const AGENT_DESCRIPTION = 'Sign in to order for your customers, follow their orders and see your commission and payouts.';
 
 /** The product's own words when it has some, otherwise what a buyer needs to know. */
 export function describe(product: Product) {

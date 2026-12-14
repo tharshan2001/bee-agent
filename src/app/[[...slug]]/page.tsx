@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import ClientApp from '../../ClientApp';
 import type { Product } from '../../lib/data';
 import type { Seed } from '../../lib/seed';
-import { describe, HOME_DESCRIPTION, HOME_TITLE, productData, shopData, SITE_NAME } from '../../lib/site';
+import { AGENT_DESCRIPTION, AGENT_TITLE, describe, HOME_DESCRIPTION, HOME_TITLE, productData, shopData, SITE_NAME } from '../../lib/site';
 
 /** A saved copy is served at once and refreshed behind it, at most this often. */
 export const revalidate = 60;
@@ -51,6 +51,7 @@ async function read({ params }: Params) {
   if (rest.length === 0) {
     if (first === 'product' && second) return { product: await product(second) };
     if (first === 'order' && second) return {};
+    if (first === 'agent' && !second) return { agent: true };
     if (!second && SCREENS.has(first)) return {};
   }
   notFound();
@@ -64,6 +65,14 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
       description: HOME_DESCRIPTION,
       alternates: { canonical: '/' },
       openGraph: { title: HOME_TITLE, description: HOME_DESCRIPTION, url: '/', siteName: SITE_NAME, type: 'website', locale: 'en_LK', images: '/icon-512.png' },
+    };
+  }
+  if (page.agent) {
+    return {
+      title: { absolute: AGENT_TITLE },
+      description: AGENT_DESCRIPTION,
+      alternates: { canonical: '/agent' },
+      openGraph: { title: AGENT_TITLE, description: AGENT_DESCRIPTION, url: '/agent', siteName: SITE_NAME, type: 'website', locale: 'en_LK', images: '/icon-512.png' },
     };
   }
   // A product the server could not be asked about says nothing, so an outage does not drop it from search.
