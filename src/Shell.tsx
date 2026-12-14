@@ -2,11 +2,13 @@
 import { HiOutlineCube, HiOutlineMagnifyingGlass, HiOutlineShoppingCart, HiOutlineUser } from 'react-icons/hi2';
 import { lkr, percentOff, priceOf, stockOf } from './lib/format';
 import type { Seed } from './lib/seed';
+import type { Product } from './lib/data';
 import Logo from './ui/Logo';
 
 export default function Shell({ products, categories, hasOffers }: Seed) {
   return (
     <div className="screen clip shell">
+      <h1 className="sr-only">eBee.lk online shop</h1>
       <header className="over">
         <div className="pad">
           <div className="head">
@@ -47,6 +49,25 @@ export default function Shell({ products, categories, hasOffers }: Seed) {
             );
           })}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/** A product as the server draws it, so its name, price and words are in the page itself. */
+export function ProductShell({ product }: { product: Product }) {
+  const off = percentOff(product);
+  return (
+    <div className="screen shell">
+      <div className="scroll pad">
+        <a href="/" aria-label="eBee.lk shop"><Logo /></a>
+        <span className="picture">
+          {product.imageUrls?.[0] && <img src={product.imageUrls[0]} alt={product.name} className="ready" fetchPriority="high" />}
+        </span>
+        <h1 className="name">{product.name}</h1>
+        <p className="price">{lkr(priceOf(product))}{off > 0 && <s className="was">{lkr(product.price)}</s>}</p>
+        {product.inStock === false && <p className="low">Out of stock</p>}
+        {product.description && <p className="muted">{product.description}</p>}
       </div>
     </div>
   );

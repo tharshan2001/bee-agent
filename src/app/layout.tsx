@@ -4,10 +4,13 @@ import '@fontsource/space-grotesk/latin-700.css';
 import '@fontsource/ibm-plex-sans/latin-400.css';
 import '@fontsource/ibm-plex-sans/latin-500.css';
 import '../styles.css';
+import { HOME_DESCRIPTION, SITE_NAME, SITE_URL } from '../lib/site';
 
 export const metadata: Metadata = {
-  title: 'eBee.lk',
-  description: 'Order from eBee.lk, paid on delivery in the North and East.',
+  metadataBase: new URL(SITE_URL),
+  applicationName: SITE_NAME,
+  title: { default: SITE_NAME, template: `%s | ${SITE_NAME}` },
+  description: HOME_DESCRIPTION,
   manifest: '/manifest.webmanifest',
   icons: { icon: { url: '/favicon.svg', type: 'image/svg+xml' }, apple: '/apple-touch-icon.png' },
   appleWebApp: { capable: true, title: 'eBee.lk', statusBarStyle: 'default' },

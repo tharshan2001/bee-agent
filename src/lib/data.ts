@@ -6,6 +6,7 @@ export interface Product {
   itemCode: string;
   description?: string;
   category?: string;
+  brand?: string | null;
   price: number;
   effectivePrice?: number;
   imageUrls?: string[];
