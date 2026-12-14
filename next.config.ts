@@ -6,6 +6,8 @@ const API_URL = process.env.API_URL || 'http://localhost:8085';
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The container image runs the self-contained server; `npm start` is unchanged elsewhere.
+  output: process.env.STANDALONE ? 'standalone' : undefined,
   rewrites: async () => [{ source: '/api/:path*', destination: `${API_URL}/api/:path*` }],
   headers: async () => [{ source: '/sw.js', headers: [{ key: 'Cache-Control', value: 'no-cache' }] }],
 };

@@ -1,0 +1,12 @@
+.git
+.github
+.next
+dist
+node_modules
+deploy
+.opencode
+.env*
+*.local
+public/demo
+*.tsbuildinfo
+Dockerfile
