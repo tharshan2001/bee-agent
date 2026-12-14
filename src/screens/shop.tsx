@@ -14,6 +14,7 @@ import { DURATION, EASE, LayerContext, useFocused } from '../nav/context';
 import Screen, { Scroller, Waiting } from '../ui/Screen';
 import { fetchProduct } from '../lib/data';
 import { toast } from '../stores/toast';
+import Gallery from '../ui/Gallery';
 import Logo from '../ui/Logo';
 import Mascot from '../ui/Mascot';
 import { Button, Link, Notice, Spinner } from '../ui/controls';
@@ -35,6 +36,7 @@ const Card = memo(function Card({ product, qty, first }: { product: Product; qty
   const stock = stockOf(product);
   const off = percentOff(product);
   const title = titleOf(product);
+  const staff = useAuth((s) => s.status === 'in');
 
   return (
     <div className="card">
@@ -59,6 +61,7 @@ const Card = memo(function Card({ product, qty, first }: { product: Product; qty
       </div>
       <p className="price"><Price product={product} /></p>
       <p className="name">{title}</p>
+      {staff && <p className="code">{product.itemCode}</p>}
       {stock === 0 ? <p className="low">Out of stock</p>
         : stock !== undefined && stock < 10 ? <p className="low">Only {stock} left</p> : null}
     </div>
@@ -200,7 +203,7 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
       duration: reducedMotion() ? 0 : out ? 260 : DURATION + 20, easing: EASE, fill: out ? 'forwards' : 'backwards',
     };
     const frames = (a: Keyframe, b: Keyframe) => (out ? [b, a] : [a, b]);
-    screen.querySelectorAll('.veil, .rest, .backrow, .footer').forEach((el) => {
+    screen.querySelectorAll('.veil, .thumbs, .rest, .backrow, .footer').forEach((el) => {
       el.animate(frames({ opacity: 0 }, { opacity: 1 }), timing);
     });
     // Scrolled away, the picture has nowhere to fly from, so it only fades.
@@ -240,11 +243,11 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
 
   const footer = stock === 0 ? <Button title="Out of stock" disabled /> : (
     <div className="buy">
+      <Button title="Buy now" onClick={buy} />
       <button type="button" className="addsmall" onClick={add} aria-label="Add to cart">
         <HiOutlineShoppingCart size={24} />
         {count > 0 && <i className="badge" aria-hidden="true">{count}</i>}
       </button>
-      <Button title="Buy now" onClick={buy} />
     </div>
   );
 
@@ -252,10 +255,11 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
     <div ref={root} className="flight" inert={!focused}>
       <div className="veil" />
       <Screen back={title} footer={footer}>
-        <div className="hero"><ProductImage product={product} eager /></div>
+        <Gallery product={product} name={titleOf(product)} leaving={leaving} />
         <div className="rest">
           <h2 className="product-name">{titleOf(product)}</h2>
           <p className="product-price"><Price product={product} /></p>
+          {staff && <p className="itemcode">Item code <b>{product.itemCode}</b></p>}
           {stock !== undefined && <p className="muted">{stock === 0 ? 'Out of stock' : `${stock} in stock`}</p>}
           {stock === 0 && <Mascot mood="surprised" height={92} />}
           {qty > 0 && (
@@ -265,7 +269,6 @@ export function ProductScreen({ product: opened, from, title = 'Product' }: Rout
           <dl className="facts">
             {product.brand && <><dt>Brand</dt><dd>{product.brand}</dd></>}
             {product.category && <><dt>Category</dt><dd>{product.category}</dd></>}
-            {staff && <><dt>Item code</dt><dd>{product.itemCode}</dd></>}
           </dl>
           <Link title="Share on WhatsApp" icon={IoLogoWhatsapp} onClick={share} />
         </div>
@@ -296,6 +299,7 @@ export function CartScreen({ stacked }: { stacked?: boolean } = {}) {
             <ProductImage product={p} size={56} />
             <span className="grow">
               <span className="line-name">{titleOf(p)}</span>
+              {staff && <span className="code">{p.itemCode}</span>}
               <span className="price">{lkr(priceOf(p) * cart[p.id])}</span>
             </span>
           </button>
