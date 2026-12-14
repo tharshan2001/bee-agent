@@ -114,6 +114,9 @@ s { text-decoration: line-through; }
 .product-price { font-family: var(--title); font-weight: 700; font-size: 22px; line-height: 28px; margin-top: 6px; font-variant-numeric: tabular-nums; }
 .product-price .was { font-size: 15px; }
 .description { color: var(--soft); margin: 12px 0; white-space: pre-line; user-select: text; }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 12px 0; font-size: 14px; }
+.facts dt { color: var(--soft); }
+.facts dd { margin: 0; text-align: right; user-select: text; }
 .buy { display: flex; align-items: center; gap: 12px; }
 .buy .button { flex: 1; }
 .addsmall { position: relative; flex: none; width: 60px; align-self: stretch; min-height: 52px; display: grid; place-items: center; border-radius: var(--radius); background: var(--surface); }

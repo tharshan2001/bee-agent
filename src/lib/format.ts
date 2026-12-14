@@ -59,3 +59,17 @@ export function timeAgo(date: string) {
   if (hours > 0) return `${hours}h ago`;
   return minutes > 0 ? `${minutes}m ago` : 'just now';
 }
+
+/** Many names end in the item code ("Rice cooker 1.5 ltr-302"), which only agents are shown. */
+export function titleOf({ name, itemCode }: Pick<Product, 'name' | 'itemCode'>) {
+  const digits = itemCode?.replace(/^[A-Za-z]+[ -]*/, '') ?? '';
+  const ends = [itemCode, digits].filter((c) => c && c.length >= 3).map((c) => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return (ends.length ? name.replace(new RegExp(`\\s*[-–]\\s*(${ends.join('|')})\\s*$`, 'i'), '') : name).trim() || name;
+}
+
+/** The description may repeat the name, code and all. */
+export function descriptionOf(product: Pick<Product, 'name' | 'itemCode' | 'description'>) {
+  const code = product.name.trim().slice(titleOf(product).length).trim();
+  const text = product.description ?? '';
+  return code ? text.split(code).join('') : text;
+}
