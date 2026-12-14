@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { AxiosError } from 'axios';
 import { fetchShopMe, signOutCustomer, type Me } from '../lib/shop';
+import { disablePush } from '../lib/push';
 import { store } from '../lib/util';
 
 /** Only that someone signed in here, so visitors who never have are not asked about. */
@@ -34,6 +35,7 @@ export const useCustomer = create<Customer>((set, get) => ({
   },
 
   async signOut() {
+    await disablePush();
     try { await signOutCustomer(); } catch { /* signed out here either way */ }
     get().forget();
   },

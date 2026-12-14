@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchCategories, fetchProductPage, type Product } from './lib/data';
 import { seed } from './lib/seed';
+import { useLive } from './lib/live';
 import { messageOf, store } from './lib/util';
 import { useFocused } from './nav/context';
 
-/** Loads each time the screen is looked at, keeping the old data on screen while it does. */
+/** Loads each time the screen is looked at, or the server says it changed, keeping the old data on screen meanwhile. */
 export function useLoad<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const latest = useRef(load);
   useEffect(() => { latest.current = load; });
   const focused = useFocused();
+  const tick = useLive((s) => s.tick);
 
   const reload = useCallback(async () => {
     try {
@@ -28,6 +30,14 @@ export function useLoad<T>(load: () => Promise<T>) {
     document.addEventListener('visibilitychange', seen);
     return () => document.removeEventListener('visibilitychange', seen);
   }, [focused, reload]);
+
+  // Only for news that arrives while looking; coming into focus loads above.
+  const seenTick = useRef(tick);
+  useEffect(() => {
+    if (tick === seenTick.current) return;
+    seenTick.current = tick;
+    if (focused) reload();
+  }, [tick, focused, reload]);
 
   return { data, error, reload };
 }

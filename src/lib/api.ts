@@ -8,6 +8,7 @@ const api = axios.create({ baseURL: BASE, timeout: 15000, withCredentials: true 
 /** The access token lives only in memory. What survives a restart is the server's HttpOnly cookie. */
 let accessToken: string | null = null;
 export const setToken = (token: string | null) => { accessToken = token; };
+export const getToken = () => accessToken;
 
 export interface Session {
   token: string;
